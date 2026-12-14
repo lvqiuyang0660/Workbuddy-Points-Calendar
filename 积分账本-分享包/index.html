@@ -1,0 +1,699 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>积分账本 · WorkBuddy</title>
+<style>
+  :root{
+    /* 暖纸账本 · 浅色 */
+    --paper:#f6f3ec;
+    --paper-2:#efebe0;
+    --sheet:#fffdf8;
+    --ink:#21302a;
+    --ink-2:#5b6a62;
+    --ink-3:#8b978f;
+    --rule:#e4ded0;
+    --rule-2:#d3cbbb;
+    --brand:#1f4d3d;       /* 墨绿 */
+    --brand-tint:#e7eee9;
+    --seal:#b3422e;        /* 朱砂 */
+    --seal-tint:#f7e9e4;
+    --gain:#2b7a55;        /* 获得 */
+    --gain-tint:#e4f1ea;
+    --lose:#b3422e;        /* 消耗 */
+    --lose-tint:#f7e9e4;
+    --due:#a9761c;         /* 即将到期 */
+    --due-tint:#f7efd9;
+    --expired:#736552;     /* 已过期·沉没灰褐 */
+    --expired-tint:#efeae1;
+    --shadow:0 1px 0 rgba(33,48,42,.04),0 18px 48px -24px rgba(33,48,42,.28);
+
+    --font-display:"Iowan Old Style","Palatino Linotype","Book Antiqua",Georgia,"Songti SC",serif;
+    --font-sans:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;
+    --font-mono:ui-monospace,"SF Mono",Menlo,Consolas,"Liberation Mono",monospace;
+  }
+  [data-theme="dark"]{
+    --paper:#121815;
+    --paper-2:#1b231e;
+    --sheet:#1c2520;
+    --ink:#eef1e8;
+    --ink-2:#aab8ad;
+    --ink-3:#7c8c81;
+    --rule:#2e3a32;
+    --rule-2:#3c4a40;
+    --brand:#8fc5a8;
+    --brand-tint:#263c30;
+    --seal:#e78a72;
+    --seal-tint:#3d2821;
+    --gain:#7cc79f;
+    --gain-tint:#1f3629;
+    --lose:#e78a72;
+    --lose-tint:#3d2821;
+    --due:#e0b662;
+    --due-tint:#3a301c;
+    --expired:#b8a98f;
+    --expired-tint:#332d23;
+    --shadow:0 1px 0 rgba(0,0,0,.2),0 20px 50px -24px rgba(0,0,0,.6);
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html{-webkit-text-size-adjust:100%}
+  body{
+    font-family:var(--font-sans);
+    color:var(--ink);
+    background-color:var(--paper);
+    background-image:repeating-linear-gradient(0deg,transparent 0,transparent 27px,var(--rule) 27px,var(--rule) 28px);
+    line-height:1.5;
+    min-height:100vh;
+    padding:40px 24px 64px;
+    transition:background-color .35s ease,color .35s ease;
+  }
+  .num{font-variant-numeric:tabular-nums lining-nums}
+  .sheet{
+    max-width:1080px;margin:0 auto;background:var(--sheet);
+    border:1px solid var(--rule);border-radius:4px;
+    box-shadow:var(--shadow);position:relative;overflow:hidden;
+    transition:background .35s ease,border-color .35s ease;
+  }
+  .sheet::before{
+    content:"";position:absolute;left:0;top:0;bottom:0;width:5px;
+    background:repeating-linear-gradient(180deg,var(--rule-2) 0,var(--rule-2) 14px,transparent 14px,transparent 28px);
+  }
+  .inner{padding:34px 40px 30px 46px}
+
+  /* 页眉 */
+  .masthead{display:flex;align-items:center;justify-content:space-between;gap:20px;padding-bottom:20px;border-bottom:3px double var(--rule-2)}
+  .brand{display:flex;align-items:center;gap:15px}
+  .seal{
+    width:52px;height:52px;flex:none;border:2.5px solid var(--seal);border-radius:50%;
+    color:var(--seal);display:grid;place-items:center;transform:rotate(-9deg);position:relative;
+    font-family:var(--font-display);font-weight:700;
+  }
+  .seal::after{content:"";position:absolute;inset:3px;border:1px solid var(--seal);border-radius:50%;opacity:.65}
+  .seal span{font-size:24px;line-height:1;letter-spacing:2px}
+  .brand h1{font-family:var(--font-display);font-size:26px;font-weight:600;letter-spacing:.5px}
+  .brand .en{font-family:var(--font-mono);font-size:10px;letter-spacing:3.2px;color:var(--ink-3);text-transform:uppercase;margin-top:2px}
+  .mast-right{display:flex;align-items:center;gap:16px}
+  .stamp{font-family:var(--font-mono);font-size:11px;letter-spacing:1.5px;color:var(--ink-2);border:1px solid var(--rule-2);padding:7px 12px;border-radius:2px;background:var(--paper)}
+  .user-chip{display:flex;align-items:center;gap:9px;min-width:0}
+  .user-av{width:30px;height:30px;flex:none;border-radius:50%;object-fit:cover;border:1px solid var(--rule-2);background:var(--brand-tint)}
+  .user-av-fb{display:grid;place-items:center;color:var(--brand);font-family:var(--font-display);font-size:15px;font-weight:600}
+  .user-name{font-size:13px;color:var(--ink);font-weight:600;max-width:120px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .user-name:empty{display:none}
+  .theme-btn{
+    width:38px;height:38px;border:1px solid var(--rule-2);background:var(--sheet);color:var(--ink-2);
+    border-radius:50%;cursor:pointer;display:grid;place-items:center;transition:.2s;
+  }
+  .theme-btn:hover{color:var(--brand);border-color:var(--brand)}
+  .theme-btn:focus-visible,.nav-btn:focus-visible,.cell:focus-visible{outline:2px solid var(--brand);outline-offset:2px}
+  .theme-btn svg{width:17px;height:17px}
+
+  /* 顶部：余额 + 汇总 */
+  .top{display:grid;grid-template-columns:1.15fr .85fr;gap:0;border-bottom:1px solid var(--rule)}
+  .balance{padding:34px 32px 30px 0;border-right:1px dashed var(--rule-2)}
+  .balance .label{font-size:12px;letter-spacing:2px;color:var(--ink-2);font-weight:600}
+  .balance .amount{
+    font-family:var(--font-display);font-size:clamp(56px,7vw,82px);font-weight:600;
+    line-height:1.02;margin:8px 0 2px;letter-spacing:-1px;color:var(--brand);
+  }
+  .balance .amount .unit{font-size:.34em;color:var(--ink-2);margin-left:8px;letter-spacing:0}
+  .balance .meta{display:flex;align-items:center;gap:14px;margin-top:18px;flex-wrap:wrap}
+  .net{font-family:var(--font-mono);font-size:12px;color:var(--gain);background:var(--gain-tint);padding:5px 10px;border-radius:2px}
+  .bal-note{font-size:12px;color:var(--ink-3)}
+  .rule-deco{height:6px;margin-top:22px;border-top:1px solid var(--rule);border-bottom:1px solid var(--rule);opacity:.7}
+
+  .summary{padding:20px 0 20px 32px;display:flex;flex-direction:column;justify-content:center}
+  .srow{display:flex;align-items:baseline;justify-content:space-between;gap:16px;padding:9px 0;border-bottom:1px dashed var(--rule)}
+  .srow:last-child{border-bottom:none}
+  .srow .k{display:flex;align-items:center;gap:9px;font-size:13px;color:var(--ink-2)}
+  .srow .k .bullet{width:7px;height:7px;border-radius:50%;flex:none}
+  .srow .v{font-family:var(--font-display);font-size:26px;font-weight:600;letter-spacing:-.5px}
+  .b-gain{background:var(--gain)}.b-lose{background:var(--lose)}.b-due{background:var(--due)}.b-expired{background:var(--expired)}
+  .v-gain{color:var(--gain)}.v-lose{color:var(--lose)}.v-due{color:var(--due)}.v-expired{color:var(--expired)}
+  .srow .v small{font-size:13px;color:var(--ink-3);font-family:var(--font-sans);margin-left:3px}
+
+  /* 日历 */
+  .cal{padding-top:28px}
+  .cal-head{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;margin-bottom:0}
+  .cal-head h2{font-family:var(--font-display);font-size:20px;font-weight:600;display:flex;align-items:baseline;gap:12px}
+  .cal-head h2 .month{font-family:var(--font-mono);font-size:12px;letter-spacing:2px;color:var(--ink-3);font-weight:400}
+  .nav{display:flex;align-items:center;gap:8px}
+  .nav-btn{border:1px solid var(--rule-2);background:var(--sheet);color:var(--ink-2);width:32px;height:32px;border-radius:2px;cursor:pointer;display:grid;place-items:center;transition:.18s}
+  .nav-btn:hover{background:var(--brand);color:var(--sheet);border-color:var(--brand)}
+  .nav-btn svg{width:14px;height:14px}
+  .nav .today{font-family:var(--font-sans);font-size:12px;padding:0 12px;width:auto;letter-spacing:1px}
+
+  .week{display:grid;grid-template-columns:repeat(7,1fr);border-bottom:1px solid var(--rule-2)}
+  .week div{text-align:center;font-size:11px;letter-spacing:2px;color:var(--ink-3);padding:8px 0}
+  .week div.we{color:var(--seal)}
+  .grid{display:grid;grid-template-columns:repeat(7,1fr)}
+  .cell{
+    position:relative;min-height:108px;border-right:1px solid var(--rule);border-bottom:1px solid var(--rule);
+    background:transparent;font-family:inherit;color:inherit;text-align:left;padding:9px 10px;cursor:pointer;
+    display:flex;flex-direction:column;transition:background .18s;
+  }
+  .cell:nth-child(7n){border-right:none}
+  .cell:hover{background:var(--paper)}
+  .cell.other{opacity:.34}
+  .cell.selected{background:var(--brand-tint);box-shadow:inset 0 0 0 1px var(--brand)}
+  .cell.today .dnum{color:var(--sheet);background:var(--seal);border-radius:50%;width:24px;height:24px;display:grid;place-items:center;font-size:12px}
+  .dnum{font-family:var(--font-display);font-size:15px;font-weight:600;width:24px;height:24px;display:grid;place-items:center}
+  .exp-dot{position:absolute;top:11px;right:11px;width:6px;height:6px;border-radius:50%;background:var(--due)}
+  .exp-dot.past{background:var(--expired)}
+  .cell .vals{margin-top:auto;display:flex;flex-direction:column;gap:3px;font-family:var(--font-mono);font-size:13px;line-height:1.18}
+  .cell .vals span{white-space:nowrap}
+  .g{color:var(--gain)}.l{color:var(--lose)}.e{color:var(--due)}.x{color:var(--expired)}
+  .none{color:var(--ink-3)!important;opacity:.45}
+  .cell.nodata .vals{opacity:.7}
+  .cell.today::after{
+    content:"今";position:absolute;right:8px;bottom:7px;font-family:var(--font-display);font-size:10px;
+    color:var(--seal);border:1px solid var(--seal);border-radius:50%;width:17px;height:17px;display:grid;place-items:center;opacity:.85;
+  }
+
+  /* 图例 */
+  .legend{display:flex;gap:20px;flex-wrap:wrap;padding-top:14px}
+  .legend span{display:flex;align-items:center;gap:7px;font-size:11px;color:var(--ink-2)}
+  .legend i{width:16px;height:3px;border-radius:2px;display:inline-block}
+
+  /* 今日消耗明细 */
+  .usage{margin-top:20px;border-top:3px double var(--rule-2);padding-top:20px}
+  .usage-head{display:flex;align-items:baseline;justify-content:space-between;gap:12px;margin-bottom:14px}
+  .usage-head h2{font-family:var(--font-display);font-size:20px;font-weight:600}
+  .usage-head .u-total{font-family:var(--font-display);font-size:24px;font-weight:600;color:var(--lose)}
+  .usage-head .u-total small{font-size:12px;color:var(--ink-3);font-family:var(--font-sans);margin-left:6px}
+  .u-cols{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+  .u-panel{border:1px solid var(--rule);background:var(--paper);padding:13px 16px}
+  .u-panel h3{font-size:11px;letter-spacing:1.5px;color:var(--ink-3);font-weight:600;margin-bottom:8px}
+  .u-row{display:flex;align-items:center;gap:10px;padding:6px 0;border-bottom:1px dashed var(--rule)}
+  .u-row:last-child{border-bottom:none}
+  .u-row .name{flex:1;min-width:0;font-size:13px;color:var(--ink-2);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .u-row .bar{width:56px;height:5px;background:var(--rule);border-radius:3px;overflow:hidden;flex:none}
+  .u-row .bar i{display:block;height:100%;background:var(--lose)}
+  .u-row .val{font-family:var(--font-mono);font-size:14px;color:var(--lose);min-width:52px;text-align:right}
+  .u-row .cnt{font-family:var(--font-mono);font-size:10px;color:var(--ink-3);min-width:28px;text-align:right}
+  .u-list{margin-top:14px;border:1px solid var(--rule);max-height:272px;overflow-y:auto}
+  .u-item{display:flex;align-items:center;gap:12px;padding:9px 14px;border-bottom:1px dashed var(--rule);font-size:12px}
+  .u-item:last-child{border-bottom:none}
+  .u-item:hover{background:var(--paper)}
+  .u-item .t{font-family:var(--font-mono);color:var(--ink-3);flex:none}
+  .u-item .purpose{font-size:10px;color:var(--ink-2);border:1px solid var(--rule-2);padding:1px 6px;border-radius:2px;flex:none}
+  .u-item .proj{color:var(--ink-3);flex:none;max-width:150px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .u-item .title{flex:1;min-width:0;color:var(--ink);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .u-item .c{font-family:var(--font-mono);color:var(--lose);font-weight:600;flex:none}
+  .u-empty{font-size:12px;color:var(--ink-3);padding:14px;text-align:center}
+
+  /* 详情：紧跟标题、位于日历上方 */
+  .detail{
+    margin:14px 0 18px;border:1px solid var(--rule-2);border-top:3px double var(--rule-2);
+    padding:18px 22px;display:flex;align-items:center;gap:30px;flex-wrap:wrap;background:var(--paper);
+  }
+  .detail .when{font-family:var(--font-display);font-size:18px;font-weight:600;min-width:118px}
+  .detail .when small{display:block;font-family:var(--font-sans);font-size:11px;color:var(--ink-3);font-weight:400;margin-top:2px}
+  .ditems{display:flex;gap:36px;flex-wrap:wrap}
+  .ditem .k{font-size:11px;color:var(--ink-3)}
+  .ditem .v{font-family:var(--font-display);font-size:22px;font-weight:600;margin-top:1px}
+  .dnet{margin-left:auto;text-align:right}
+  .dnet .k{font-size:11px;color:var(--ink-3)}
+  .dnet .v{font-family:var(--font-display);font-size:26px;font-weight:600;margin-top:1px}
+
+  .foot{display:flex;justify-content:space-between;gap:16px;padding-top:14px;font-family:var(--font-mono);font-size:10px;letter-spacing:1px;color:var(--ink-3)}
+  .live-dot{color:var(--ink-3)}
+  .live-dot.on{color:var(--gain)}
+
+  @media(max-width:820px){
+    .inner{padding:26px 22px 24px 28px}
+    .top{grid-template-columns:1fr}
+    .balance{border-right:none;border-bottom:1px dashed var(--rule-2);padding:0 0 24px}
+    .summary{padding:20px 0 0}
+  }
+  @media(max-width:560px){
+    body{padding:16px 10px 40px}
+    .inner{padding:20px 14px 20px 20px}
+    .masthead{flex-wrap:wrap}
+    .stamp{display:none}
+    .cell{min-height:82px;padding:6px}
+    .cell .vals{font-size:11px}
+    .dnum{font-size:13px;width:20px;height:20px}
+    .exp-dot{top:8px;right:7px}
+    .cell.today::after{display:none}
+    .ditems{gap:20px}
+    .dnet{margin-left:0;text-align:left}
+    .u-cols{grid-template-columns:1fr}
+    .u-item .proj{display:none}
+  }
+  @media(prefers-reduced-motion:reduce){
+    *{animation:none!important;transition:none!important}
+  }
+</style>
+</head>
+<body>
+<div class="sheet">
+<div class="inner">
+
+  <header class="masthead">
+    <div class="brand">
+      <div class="seal"><span>积</span></div>
+      <div>
+        <h1>积分账本</h1>
+        <div class="en">WorkBuddy · Points Ledger</div>
+      </div>
+    </div>
+    <div class="mast-right">
+      <div class="user-chip" id="userChip" title="当前登录用户">
+        <span class="user-av user-av-fb" id="userAvatar" aria-hidden="true">W</span>
+        <span class="user-name" id="userName"></span>
+      </div>
+      <span class="stamp">截至 2026.12.11</span>
+      <button class="theme-btn" id="themeBtn" aria-label="切换深色模式">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M20 14.5A8.5 8.5 0 019.5 4a8.5 8.5 0 108.5 10.5z" stroke-linejoin="round"/></svg>
+      </button>
+    </div>
+  </header>
+
+  <section class="top">
+    <div class="balance">
+      <div class="label">可用积分余额</div>
+      <div class="amount num"><span id="totalVal">12,860</span></div>
+      <div class="meta">
+        <span class="net num" id="monthNet">本月净增 +742</span>
+        <span class="bal-note num" id="updateNote">更新于 —</span>
+      </div>
+      <div class="rule-deco"></div>
+    </div>
+    <div class="summary">
+      <div class="srow">
+        <span class="k"><i class="bullet b-gain"></i>今日获得</span>
+        <span class="v v-gain num">+<span id="gainVal">128</span></span>
+      </div>
+      <div class="srow">
+        <span class="k"><i class="bullet b-lose"></i>今日消耗</span>
+        <span class="v v-lose num">−<span id="loseVal">56</span></span>
+      </div>
+      <div class="srow">
+        <span class="k"><i class="bullet b-due"></i>近 3 日即将过期</span>
+        <span class="v v-due num"><span id="dueVal">106</span></span>
+      </div>
+      <div class="srow">
+        <span class="k"><i class="bullet b-expired"></i>累计过期积分</span>
+        <span class="v v-expired num"><span id="expiredVal">2,340</span></span>
+      </div>
+    </div>
+  </section>
+
+  <section class="cal">
+    <div class="cal-head">
+      <h2>收支日历 <span class="month" id="calMonth">DEC 2026</span></h2>
+      <div class="nav">
+        <button class="nav-btn" id="prevBtn" aria-label="上个月"><svg viewBox="0 0 24 24" fill="none"><path d="M15 5l-7 7 7 7" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+        <button class="nav-btn today" id="todayBtn">今天</button>
+        <button class="nav-btn" id="nextBtn" aria-label="下个月"><svg viewBox="0 0 24 24" fill="none"><path d="M9 5l7 7-7 7" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+      </div>
+    </div>
+    <section class="detail" aria-live="polite">
+      <div class="when" id="detailWhen"></div>
+      <div class="ditems">
+        <div class="ditem"><div class="k">新增</div><div class="v g num" id="dEarn"></div></div>
+        <div class="ditem"><div class="k">消耗</div><div class="v l num" id="dSpend"></div></div>
+        <div class="ditem"><div class="k" id="dExpireLabel">即将到期</div><div class="v e num" id="dExpire"></div></div>
+      </div>
+      <div class="dnet"><div class="k">当日净变化</div><div class="v num" id="dNet"></div></div>
+    </section>
+    <div class="week"><div>一</div><div>二</div><div>三</div><div>四</div><div>五</div><div class="we">六</div><div class="we">日</div></div>
+    <div class="grid" id="grid"></div>
+    <div class="legend">
+      <span><i style="background:var(--gain)"></i>新增</span>
+      <span><i style="background:var(--lose)"></i>消耗</span>
+      <span><i style="background:var(--due)"></i>即将到期</span>
+      <span><i style="background:var(--expired)"></i>已过期</span>
+    </div>
+  </section>
+
+  <section class="usage" id="usageSection">
+    <div class="usage-head">
+      <h2><span id="usageDayLabel">今日</span>消耗明细</h2>
+      <div class="u-total num"><span id="uTotal">—</span><small><span id="usageUnitLabel">今日</span>累计</small></div>
+    </div>
+    <div class="u-cols">
+      <div class="u-panel">
+        <h3>按用途</h3>
+        <div id="uPurpose"><div class="u-empty">连接实时服务后显示</div></div>
+      </div>
+      <div class="u-panel">
+        <h3>按项目 / 对话</h3>
+        <div id="uProject"><div class="u-empty">连接实时服务后显示</div></div>
+      </div>
+    </div>
+    <div class="u-list" id="uList"><div class="u-empty">连接实时服务后显示</div></div>
+  </section>
+
+  <div class="foot"><span id="liveStatus" class="live-dot">○ 离线快照</span><span id="dataSource">演示数据</span><span>WORKBUDDY LEDGER</span></div>
+
+</div>
+</div>
+
+<script src="ledger-data.js"></script>
+<script>
+  // 只读真实账本：未采集到的日期一律留空（—），不显示任何编造数据
+  const LD = (window.LEDGER_DATA) ? window.LEDGER_DATA : null;
+  const snapMap = {}, gainMap = {}, activeExpMap = {}, expiredExpMap = {}, manualExpMap = {}, spendMap = {};
+  if(LD){
+    const add = (map, obj) => { for(const [k,v] of Object.entries(obj||{})) map[k] = (map[k]||0) + Number(v); };
+    for(const s of (LD.snapshots||[])) snapMap[s.date] = s;
+    add(gainMap, LD.gains);                 // 有效期内账户的到账日
+    add(gainMap, LD.expiredGains);          // 已过期明细的到账日（官方历史）
+    add(activeExpMap, LD.expireSchedule);   // 有效期内账户：将到期且仍有剩余
+    add(expiredExpMap, LD.expiredSchedule); // 官方已过期明细：历史作废量
+    add(manualExpMap, LD.expirations);      // 手工登记
+    add(spendMap, LD.spends);               // 逐笔流水：每日消耗（权威）
+    for(const m of [activeExpMap,expiredExpMap,manualExpMap]) for(const k of Object.keys(m)) m[k]=Math.round(m[k]*100)/100;
+  }
+  const REAL_TOTAL = LD && LD.total != null ? LD.total : null;
+  const REAL_EXPIRED = LD ? (LD.totalExpiredBase||0) : 0;
+
+  const TODAY = LD && LD.snapshots && LD.snapshots.length ? (()=>{
+    const s = LD.snapshots[LD.snapshots.length-1];
+    const [y,m,d]=s.date.split('-').map(Number);return new Date(y,m-1,d)
+  })() : new Date();
+  let viewY = TODAY.getFullYear(), viewM = TODAY.getMonth();
+  let selected = new Date(TODAY);
+
+  const key = (y,m,d) => `${y}-${String(m+1).padStart(2,'0')}-${String(d).padStart(2,'0')}`;
+  // 整数直接显示，小数保留两位（去尾随 0）
+  function fmt(n){ return Number.isInteger(n) ? String(n) : String(Math.round(n*100)/100); }
+  // 消耗：优先逐笔流水按日聚合（spendMap），无则回退快照 spent
+  function spentOf(k,snap){
+    const v = spendMap[k]!=null ? spendMap[k] : (snap&&snap.spent!=null?snap.spent:null);
+    if(v==null||v===0) return null;  // 无消耗留空，不显示 −0
+    return Math.round(v*100)/100;
+  }
+  // 每个字段独立判断是否有真实数据：null 表示"未采集"，界面显示 —
+  function data(y,m,d){
+    const k = key(y,m,d);
+    const snap = snapMap[k];
+    const spentReal = spentOf(k,snap);
+    const past = isPast(y,m,d);
+    // 过去：已作废量；今天及未来：仅有效期内账户的剩余（用掉的不算将过期）
+    const expiring = past
+      ? (expiredExpMap[k]!=null ? expiredExpMap[k] : (manualExpMap[k]!=null ? manualExpMap[k] : null))
+      : ((activeExpMap[k]!=null && activeExpMap[k]>0) ? activeExpMap[k] : null);
+    return {
+      earned: gainMap[k]!=null ? Math.round(gainMap[k]) : null,
+      spent: spentReal,
+      expiring,
+      hasSnapshot: !!snap,
+      hasAny: gainMap[k]!=null || spentReal!=null || expiring!=null
+    };
+  }
+  const same=(y,m,d,dt)=>y===dt.getFullYear()&&m===dt.getMonth()&&d===dt.getDate();
+  const isPast=(y,m,d)=>new Date(y,m,d) < new Date(TODAY.getFullYear(),TODAY.getMonth(),TODAY.getDate());
+
+  function render(){
+    document.getElementById('calMonth').textContent =
+      `${['JAN','FEB','MAR','APR','MAY','JUN','JUL','AUG','SEP','OCT','NOV','DEC'][viewM]} ${viewY}`;
+    const first = new Date(viewY, viewM, 1);
+    const offset = (first.getDay()+6)%7;
+    const days = new Date(viewY, viewM+1, 0).getDate();
+    const prevDays = new Date(viewY, viewM, 0).getDate();
+    const cells = Math.ceil((offset+days)/7)*7;
+    let html='';
+    for(let i=0;i<cells;i++){
+      let y=viewY,m=viewM,d,other=false;
+      if(i<offset){d=prevDays-offset+1+i;m=viewM-1;if(m<0){m=11;y--}other=true}
+      else if(i>=offset+days){d=i-offset-days+1;m=viewM+1;if(m>11){m=0;y++}other=true}
+      else{d=i-offset+1}
+      const v=data(y,m,d);
+      const past=isPast(y,m,d);
+      const expCls=past?'x':'e';
+      const expLbl=past?'已过期':'将过期';
+      const cls=['cell'];
+      if(other)cls.push('other');
+      if(same(y,m,d,TODAY))cls.push('today');
+      if(same(y,m,d,selected))cls.push('selected');
+      if(!v.hasAny)cls.push('nodata');
+      const dot=v.expiring?`<i class="exp-dot${past?' past':''}"></i>`:'';
+      const expText=past?`−${fmt(v.expiring)}`:`${expLbl} ${fmt(v.expiring)}`;
+      const earnTxt = v.earned!=null ? `+${fmt(v.earned)}` : '—';
+      const spendTxt = v.spent!=null ? `−${fmt(v.spent)}` : '—';
+      html+=`<button class="${cls.join(' ')}" data-k="${key(y,m,d)}" aria-label="${m+1}月${d}日 ${v.hasAny?`新增${v.earned!=null?v.earned:'无'} 消耗${v.spent!=null?v.spent:'无'} ${past?'已过期':'将过期'}${v.expiring!=null?v.expiring:'无'}`:'未采集'}">`+
+        `<span class="dnum">${d}</span>${dot}`+
+        `<span class="vals"><span class="g${v.earned!=null?'':' none'}">${earnTxt}</span><span class="l${v.spent!=null?'':' none'}">${spendTxt}</span>`+
+        `${v.expiring!=null&&v.expiring>0?`<span class="${expCls}">${expText}</span>`:''}</span></button>`;
+    }
+    document.getElementById('grid').innerHTML=html;
+    renderDetail();
+  }
+
+  function renderDetail(){
+    const y=selected.getFullYear(),m=selected.getMonth(),d=selected.getDate();
+    const v=data(y,m,d);
+    const past=isPast(y,m,d);
+    const wd=['周日','周一','周二','周三','周四','周五','周六'][selected.getDay()];
+    const filled=[v.earned!=null,v.spent!=null,v.expiring!=null].filter(Boolean).length;
+    const srcTag = !v.hasAny ? '未采集' : (filled===3 ? '真实账本' : '部分采集');
+    document.getElementById('detailWhen').innerHTML=`${m+1} 月 ${d} 日<small>${y} · ${wd} · ${srcTag}</small>`;
+    const de0=document.getElementById('dEarn'), de1=document.getElementById('dSpend');
+    de0.textContent=v.earned!=null?'+'+fmt(v.earned):'—'; de0.className='v num g'+(v.earned!=null?'':' none');
+    de1.textContent=v.spent!=null?'−'+fmt(v.spent):'—'; de1.className='v num l'+(v.spent!=null?'':' none');
+    const de=document.getElementById('dExpire');
+    const dv=v.expiring;
+    de.textContent=dv==null?'—':((past&&dv)?`−${fmt(dv)}`:fmt(dv));
+    de.className='v num '+(dv==null?'none':(past?'x':'e'));
+    document.getElementById('dExpireLabel').textContent=past?'已过期':'将过期';
+    const el=document.getElementById('dNet');
+    if(v.earned!=null&&v.spent!=null){
+      const net=v.earned-v.spent;
+      el.textContent=(net>=0?'+':'−')+fmt(Math.abs(net));
+      el.style.color=net>=0?'var(--gain)':'var(--lose)';
+    }else{
+      el.textContent='—'; el.style.color='var(--ink-3)';
+    }
+  }
+
+  function countUp(el, target){
+    if(window.matchMedia('(prefers-reduced-motion: reduce)').matches){el.textContent=target.toLocaleString('en-US');return}
+    const start=performance.now(), dur=900;
+    const step=t=>{
+      if(el.dataset.live==='1')return; // 实时值已接管，动画让位
+      const p=Math.min(1,(t-start)/dur), e=1-Math.pow(1-p,4);
+      el.textContent=Math.round(target*e).toLocaleString('en-US');
+      if(p<1)requestAnimationFrame(step);
+    };
+    requestAnimationFrame(step);
+  }
+
+  document.getElementById('grid').addEventListener('click',e=>{
+    const cell=e.target.closest('.cell');if(!cell)return;
+    const [y,m,d]=cell.dataset.k.split('-').map(Number);
+    selected=new Date(y,m-1,d);render();
+    loadUsageForDay(cell.dataset.k);
+  });
+  document.getElementById('prevBtn').onclick=()=>{viewM--;if(viewM<0){viewM=11;viewY--}render()};
+  document.getElementById('nextBtn').onclick=()=>{viewM++;if(viewM>11){viewM=0;viewY++}render()};
+  document.getElementById('todayBtn').onclick=()=>{
+    viewY=TODAY.getFullYear();viewM=TODAY.getMonth();selected=new Date(TODAY);render();
+    loadUsageForDay(todayK);
+  };
+
+  const root=document.documentElement, themeBtn=document.getElementById('themeBtn');
+  try{ if(localStorage.getItem('ledger-theme')==='dark') root.dataset.theme='dark' }catch(e){}
+  themeBtn.onclick=()=>{
+    const dark=root.dataset.theme==='dark';
+    if(dark){delete root.dataset.theme;themeBtn.setAttribute('aria-label','切换深色模式')}
+    else{root.dataset.theme='dark';themeBtn.setAttribute('aria-label','切换浅色模式')}
+    try{localStorage.setItem('ledger-theme',dark?'light':'dark')}catch(e){}
+  };
+
+  // 汇总数值：全部来自真实账本，缺失显示 —
+  function sumDue3(){
+    if(!LD) return null;
+    let s=0, has=false;
+    for(let i=0;i<3;i++){
+      const dt=new Date(TODAY.getFullYear(),TODAY.getMonth(),TODAY.getDate()+i);
+      const k=key(dt.getFullYear(),dt.getMonth(),dt.getDate());
+      // 只用有效期内账户的剩余；已作废/已使用的不计入
+      if(activeExpMap[k]>0){s+=activeExpMap[k];has=true}
+    }
+    return has?Math.round(s*100)/100:null;
+  }
+  const todayK=key(TODAY.getFullYear(),TODAY.getMonth(),TODAY.getDate());
+  const todayGain=gainMap[todayK], todaySnap=snapMap[todayK];
+  document.getElementById('gainVal').textContent = todayGain!=null?String(Math.round(todayGain)):'—';
+  // 今日消耗：逐笔流水按日聚合（权威）
+  const todaySpent = spentOf(todayK,todaySnap);
+  document.getElementById('loseVal').textContent = todaySpent!=null?fmt(todaySpent):'—';
+  const due=sumDue3();
+  document.getElementById('dueVal').textContent = due!=null?String(due):'—';
+  // 本月净增需要逐笔收支，官方无逐笔消费时间，暂不显示，避免误导
+  document.getElementById('monthNet').textContent = '';
+  // 页脚标注数据来源
+  if(LD){
+    const stamp=document.querySelector('.stamp');
+    if(stamp) stamp.textContent='截至 '+TODAY.getFullYear()+'.'+String(TODAY.getMonth()+1).padStart(2,'0')+'.'+String(TODAY.getDate()).padStart(2,'0');
+    if(LD.generatedAt){
+      const g=new Date(LD.generatedAt), p=n=>String(n).padStart(2,'0');
+      document.getElementById('updateNote').textContent=`账本 ${p(g.getMonth()+1)}.${p(g.getDate())} ${p(g.getHours())}:${p(g.getMinutes())}:${p(g.getSeconds())}`;
+    }
+    const nGain=Object.keys(gainMap).length, nExp=Object.keys(expiredExpMap).length+Object.keys(activeExpMap).length, nSpend=Object.keys(spendMap).length;
+    document.getElementById('dataSource').textContent =
+      `真实账本 · 到账 ${nGain} 天 / 消耗 ${nSpend} 天 / 到期 ${nExp} 天 · 未采集留空`;
+  }
+
+  render();
+  if(REAL_TOTAL!=null) countUp(document.getElementById('totalVal'), REAL_TOTAL);
+  countUp(document.getElementById('expiredVal'), REAL_EXPIRED);
+
+  // ===== 实时层：打开即取当前真数，15s 自动刷新；失败保留账本快照 =====
+  const LIVE_API='http://127.0.0.1:8799/api/live';
+  let liveTotalApplied=false;
+  let lastLiveDetail=null;   // 今日实时明细，供切回今日时秒显、轮询时复用
+  function setLiveStatus(on,text){
+    const el=document.getElementById('liveStatus');
+    el.className='live-dot'+(on?' on':'');
+    el.textContent=(on?'● 实时 · ':'○ 离线快照 · ')+text;
+  }
+  // 当前登录用户：头像 + 昵称（官方账号接口）
+  function renderAccount(acc){
+    if(!acc) return;
+    const name=acc.nickname||acc.enterpriseUserName||'';
+    const el=document.getElementById('userName');
+    if(name) el.textContent=name;
+    const host=document.getElementById('userAvatar');
+    if(acc.avatarUrl){
+      const img=document.createElement('img');
+      img.className='user-av';
+      img.alt=name||'用户头像';
+      img.referrerPolicy='no-referrer';
+      img.onerror=()=>{ if(host.parentNode) host.parentNode.replaceChild(fallback(),host); };
+      img.src=acc.avatarUrl;
+      if(host.parentNode) host.parentNode.replaceChild(img,host);
+    }
+    function fallback(){
+      const s=document.createElement('span');
+      s.className='user-av user-av-fb';s.setAttribute('aria-hidden','true');
+      s.textContent=(name||'W').charAt(0).toUpperCase();return s;
+    }
+  }
+
+  // 消耗明细：按用途 + 按项目/对话 + 逐笔流水，全部来自官方真实明细
+  function renderUsage(detail, dayKey){
+    if(!detail) return;
+    const bp=detail.byPurpose||{}, bj=detail.byProject||{}, items=detail.items||[];
+    const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+    const isToday = dayKey === todayK;
+    const label = isToday ? '今日' : (dayKey ? `${Number(dayKey.slice(5,7))}月${Number(dayKey.slice(8,10))}日` : '当日');
+    document.getElementById('usageDayLabel').textContent=label;
+    document.getElementById('usageUnitLabel').textContent=label;
+    // 汇总总数用逐笔之和（权威），避免用途/项目分组四舍五入误差
+    const total=items.reduce((s,x)=>s+(Number(x.credit)||0),0);
+    document.getElementById('uTotal').textContent=items.length?fmt(Math.round(total*100)/100):'—';
+
+    const renderRows=(obj, host)=>{
+      const rows=Object.entries(obj).filter(([,v])=>v.credit>0).sort((a,b)=>b[1].credit-a[1].credit);
+      if(!rows.length){host.innerHTML='<div class="u-empty">暂无消耗</div>';return}
+      const max=Math.max(...rows.map(r=>Math.abs(r[1].credit)))||1;
+      host.innerHTML=rows.map(([k,v])=>
+        `<div class="u-row"><span class="name" title="${esc(k)}">${esc(k)}</span>`+
+        `<span class="bar"><i style="width:${Math.max(3,Math.abs(v.credit)/max*100)}%"></i></span>`+
+        `<span class="val num">−${fmt(v.credit)}</span><span class="cnt">${v.count}笔</span></div>`).join('');
+    };
+    renderRows(bp, document.getElementById('uPurpose'));
+    renderRows(bj, document.getElementById('uProject'));
+
+    const list=document.getElementById('uList');
+    if(!items.length){list.innerHTML=`<div class="u-empty">${label}暂无消耗流水</div>`;return}
+    list.innerHTML=items.map(x=>
+      `<div class="u-item"><span class="t">${esc(x.time)}</span>`+
+      `<span class="purpose">${esc(x.purpose)}</span>`+
+      `<span class="proj" title="${esc(x.project)}">${esc(x.project)}</span>`+
+      `<span class="title" title="${esc(x.title)}">${esc(x.title)}</span>`+
+      `<span class="c num">−${fmt(x.credit)}</span></div>`).join('');
+  }
+
+  // 按日期加载消耗明细：今日走实时接口（含 usageDetail），历史走 /api/usage
+  // usageDetailCache 避免来回切日期重复请求；seq 防止快速连点时旧响应覆盖新结果
+  const usageDetailCache = {};
+  let usageSeq = 0;
+  let usageDayShown = null;   // 当前明细展示的日期
+  function showUsageLoading(label){
+    document.getElementById('usageDayLabel').textContent=label;
+    document.getElementById('usageUnitLabel').textContent=label;
+    document.getElementById('uTotal').textContent='·';
+    for(const id of ['uPurpose','uProject','uList'])
+      document.getElementById(id).innerHTML='<div class="u-empty">读取中…</div>';
+  }
+  async function loadUsageForDay(k){
+    const [y,m,d]=k.split('-').map(Number);
+    const label=k===todayK?'今日':`${m}月${d}日`;
+    usageDayShown=k;
+    if(k===todayK && lastLiveDetail){
+      renderUsage(lastLiveDetail,k);return;
+    }
+    if(usageDetailCache[k]){renderUsage(usageDetailCache[k],k);return}
+    const seq=++usageSeq;
+    showUsageLoading(label);
+    try{
+      const r=await fetch(`${LIVE_API.replace(/\/api\/live$/,'')}/api/usage?date=${k}`,{cache:'no-store'});
+      const j=await r.json();
+      if(seq!==usageSeq||usageDayShown!==k) return;  // 已被更新的点击取代
+      if(!j.ok) throw new Error(j.error||'明细读取失败');
+      usageDetailCache[k]=j.detail;
+      renderUsage(j.detail,k);
+    }catch(e){
+      if(seq!==usageSeq||usageDayShown!==k) return;
+      for(const id of ['uPurpose','uProject','uList'])
+        document.getElementById(id).innerHTML='<div class="u-empty">该日明细暂不可用</div>';
+    }
+  }
+
+  function applyLive(d){
+    if(!d||!d.ok) throw new Error(d&&d.error||'实时数据异常');
+    // 余额：直接落终值，不走入场动画
+    const tv=document.getElementById('totalVal');
+    tv.dataset.live='1'; // 锁住入场动画
+    tv.textContent=d.total.toLocaleString('en-US',{maximumFractionDigits:2});
+    liveTotalApplied=true;
+    document.getElementById('expiredVal').textContent=Number(d.totalExpired||0).toLocaleString('en-US');
+    // 四项汇总实时覆盖
+    document.getElementById('gainVal').textContent=d.todayEarned!=null?fmt(d.todayEarned):'—';
+    document.getElementById('loseVal').textContent=d.todaySpent!=null?fmt(d.todaySpent):'—';
+    document.getElementById('dueVal').textContent=d.due3!=null?String(d.due3):'—';
+    renderAccount(d.account);
+    lastLiveDetail=d.usageDetail;
+    usageDetailCache[d.date||todayK]=d.usageDetail;
+    // 轮询只刷新「当前展示的恰好是今日」的明细，不覆盖用户正在看的历史日
+    if(!usageDayShown || usageDayShown===(d.date||todayK)){
+      usageDayShown=d.date||todayK;
+      renderUsage(d.usageDetail,d.date||todayK);
+    }
+    // 今日格子：把实时到账/消耗写进今日快照，日历与详情随之刷新
+    if(LD){
+      const k=d.date||todayK;
+      let s=snapMap[k];
+      if(!s){s={date:k,earned:0,spent:0,spentMethod:'usage-log'};snapMap[k]=s;LD.snapshots.push(s)}
+      s.earned=d.todayEarned!=null?d.todayEarned:0;
+      s.spent=d.todaySpent!=null?d.todaySpent:0;
+      s.spentMethod='usage-log';
+      gainMap[k]=s.earned;
+      if(d.todaySpent!=null) spendMap[k]=d.todaySpent;  // 实时消耗同步到日历
+      render();
+    }
+    const t=new Date(d.serverTime);
+    const hh=String(t.getHours()).padStart(2,'0'),mm=String(t.getMinutes()).padStart(2,'0'),ss=String(t.getSeconds()).padStart(2,'0');
+    setLiveStatus(true,hh+':'+mm+':'+ss);
+    document.getElementById('updateNote').textContent=`更新于 ${String(t.getMonth()+1).padStart(2,'0')}.${String(t.getDate()).padStart(2,'0')} ${hh}:${mm}:${ss}`;
+    document.getElementById('dataSource').textContent=`实时取数 · 余额与消耗每次刷新 · 历史到账/到期来自账本`;
+  }
+  async function pollLive(){
+    try{
+      const r=await fetch(LIVE_API,{cache:'no-store'});
+      const d=await r.json();
+      applyLive(d);
+    }catch(e){
+      setLiveStatus(false,'账本快照 '+(LD&&LD.generatedAt?new Date(LD.generatedAt).toTimeString().slice(0,8):''));
+    }
+  }
+  pollLive();
+  setInterval(pollLive,15000);
+</script>
+</body>
+</html>

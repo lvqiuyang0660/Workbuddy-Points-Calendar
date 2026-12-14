@@ -1,0 +1,17 @@
+# 真实账本数据（含个人余额、逐笔消耗、工作区路径），绝不入库
+ledger.json
+ledger-data.js
+ledger*.json
+ledger*.js
+
+# 工作日志与本地设计语境（含个人信息）
+.workbuddy/
+.impeccable.md
+
+# 分享包 zip（二进制副本，源码已在目录中）
+*.zip
+
+# 临时文件与浏览器验证 profile
+_*
+*.log
+.DS_Store
