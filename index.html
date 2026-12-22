@@ -241,6 +241,71 @@
     .u-cols{grid-template-columns:1fr}
     .u-item .proj{display:none}
   }
+  /* 获取积分附页 */
+  .guide-btn{
+    height:38px;padding:0 14px;border:1px solid var(--rule-2);background:var(--sheet);
+    color:var(--ink);border-radius:2px;cursor:pointer;font-family:var(--font-sans);
+    font-size:12px;font-weight:600;letter-spacing:.5px;display:inline-flex;align-items:center;gap:7px;
+    transition:.2s;
+  }
+  .guide-btn:hover{background:var(--brand);color:var(--sheet);border-color:var(--brand)}
+  .guide-btn:focus-visible{outline:2px solid var(--brand);outline-offset:2px}
+  .guide-btn .q{font-family:var(--font-display);font-size:14px;font-weight:600;line-height:1}
+  .guide-mask{
+    position:fixed;inset:0;background:rgba(33,48,42,.36);z-index:40;
+    opacity:0;pointer-events:none;transition:opacity .22s;
+  }
+  .guide-mask.open{opacity:1;pointer-events:auto}
+  .guide-panel{
+    position:fixed;top:0;right:0;bottom:0;width:min(500px,100vw);z-index:50;
+    background:var(--sheet);border-left:1px solid var(--rule-2);
+    box-shadow:var(--shadow);transform:translateX(100%);
+    transition:transform .24s cubic-bezier(.2,.8,.2,1);display:flex;flex-direction:column;
+  }
+  .guide-panel.open{transform:translateX(0)}
+  .guide-head{
+    padding:22px 26px 18px;border-top:3px double var(--rule-2);border-bottom:1px solid var(--rule);
+    display:flex;align-items:center;justify-content:space-between;gap:12px;flex:none;
+  }
+  .guide-head h2{font-family:var(--font-display);font-size:20px;font-weight:600}
+  .guide-head .en{font-family:var(--font-mono);font-size:10px;letter-spacing:2px;color:var(--ink-3);margin-top:2px;text-transform:uppercase}
+  .guide-close{
+    width:32px;height:32px;border:1px solid var(--rule-2);background:var(--sheet);color:var(--ink-2);
+    border-radius:2px;cursor:pointer;display:grid;place-items:center;transition:.18s;font-size:15px;
+  }
+  .guide-close:hover{background:var(--brand);color:var(--sheet);border-color:var(--brand)}
+  .guide-close:focus-visible{outline:2px solid var(--brand);outline-offset:2px}
+  .guide-body{padding:20px 26px 32px;overflow-y:auto;flex:1}
+  .guide-note{
+    font-size:12px;color:var(--ink-2);background:var(--paper);border:1px solid var(--rule);
+    border-left:3px solid var(--due);padding:9px 12px;margin-bottom:16px;
+  }
+  .guide-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:12px}
+  .gcard{border:1px solid var(--rule);border-top:2px solid var(--rule-2);background:var(--paper);border-radius:2px}
+  .gcard[open]{border-color:var(--brand);border-top-color:var(--brand);background:var(--sheet)}
+  .gcard summary{list-style:none;cursor:pointer;padding:13px 14px;position:relative}
+  .gcard summary::-webkit-details-marker{display:none}
+  .gcard summary:focus-visible{outline:2px solid var(--brand);outline-offset:-2px}
+  .gcard-top{display:flex;align-items:baseline;justify-content:space-between;gap:8px;padding-right:16px}
+  .gcard-name{font-family:var(--font-display);font-size:15px;font-weight:600}
+  .gcard-amt{font-family:var(--font-display);font-size:18px;font-weight:600;color:var(--gain);white-space:nowrap}
+  .gcard-hint{font-size:12px;color:var(--ink-2);margin-top:5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .gcard-plus{position:absolute;right:12px;top:14px;font-family:var(--font-mono);font-size:13px;color:var(--ink-3)}
+  .gcard[open] .gcard-plus{color:var(--brand)}
+  .gcard-detail{border-top:1px dashed var(--rule-2);padding:12px 14px 14px;background:var(--sheet)}
+  .gkv{display:grid;grid-template-columns:52px 1fr;gap:6px 10px;font-size:12px;line-height:1.6}
+  .gkv dt{color:var(--ink-3)}
+  .gkv dd{color:var(--ink)}
+  .gpit{margin-top:18px;border:1px solid var(--rule);border-top:2px solid var(--rule-2);background:var(--paper)}
+  .gpit summary{list-style:none;cursor:pointer;padding:11px 14px;font-size:13px;font-weight:600;display:flex;justify-content:space-between;align-items:center}
+  .gpit summary::-webkit-details-marker{display:none}
+  .gpit summary:focus-visible{outline:2px solid var(--brand);outline-offset:-2px}
+  .gpit ul{padding:2px 16px 14px 30px;font-size:12px;color:var(--ink-2)}
+  .gpit li{margin-top:7px}
+  @media(max-width:560px){
+    .guide-grid{grid-template-columns:1fr}
+    .guide-head,.guide-body{padding-left:18px;padding-right:18px}
+  }
   @media(prefers-reduced-motion:reduce){
     *{animation:none!important;transition:none!important}
   }
@@ -264,6 +329,7 @@
         <span class="user-name" id="userName"></span>
       </div>
       <span class="stamp">截至 2026.12.11</span>
+      <button class="guide-btn" id="guideBtn" aria-haspopup="dialog" aria-controls="guidePanel" aria-expanded="false"><span class="q" aria-hidden="true">?</span>如何获取积分</button>
       <button class="theme-btn" id="themeBtn" aria-label="切换深色模式">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M20 14.5A8.5 8.5 0 019.5 4a8.5 8.5 0 108.5 10.5z" stroke-linejoin="round"/></svg>
       </button>
@@ -350,6 +416,30 @@
 
 </div>
 </div>
+
+<div class="guide-mask" id="guideMask"></div>
+<aside class="guide-panel" id="guidePanel" role="dialog" aria-modal="true" aria-labelledby="guideTitle">
+  <div class="guide-head">
+    <div>
+      <h2 id="guideTitle">如何获取积分</h2>
+      <div class="en">Points Guide</div>
+    </div>
+    <button class="guide-close" id="guideClose" aria-label="关闭">✕</button>
+  </div>
+  <div class="guide-body">
+    <div class="guide-note">额度以客户端当期显示为准，活动均有起止期</div>
+    <div class="guide-grid" id="guideGrid"></div>
+    <details class="gpit">
+      <summary>避坑提示 <span aria-hidden="true">＋</span></summary>
+      <ul>
+        <li>社区发帖给的是成长值与代金券，不是 WorkBuddy 积分</li>
+        <li>签到积分领取起 1 个月、成长计划 7 天有效，及时使用</li>
+        <li>第三方自动签到脚本非官方，安装需限制修改范围；刷分易封号</li>
+        <li>国内站与国际站规则不同，以国内客户端显示为准</li>
+      </ul>
+    </details>
+  </div>
+</aside>
 
 <script src="ledger-data.js"></script>
 <script>
@@ -694,6 +784,68 @@
   }
   pollLive();
   setInterval(pollLive,15000);
+
+  // ===== 如何获取积分 · 附页（只读说明，不写入账本） =====
+  const GUIDES = [
+    { name:'新用户礼包', amount:'2,000', hint:'桌面端微信注册登录', rows:[
+      ['入口','PC 客户端首次微信注册登录'],
+      ['条件','仅限新用户，自动到账'],
+      ['备注','经邀请链接注册，可同时给邀请人奖励']
+    ]},
+    { name:'每日签到', amount:'100/天', hint:'头像 → Buddy 加油站', rows:[
+      ['入口','左下角头像 → Buddy 加油站 → 领取今日礼包'],
+      ['条件','每天手动点领，不自动到账'],
+      ['有效期','领取起 1 个月'],
+      ['加码','月活跃地图连登 14 天 +50、28 天 +150']
+    ]},
+    { name:'成长计划', amount:'50–300', hint:'关注 / 体验 / 对话任务', rows:[
+      ['入口','头像菜单 / 输入框右上角 Buddy 猫猫'],
+      ['条件','先点「去完成」，做完再手动领取'],
+      ['有效期','7 天'],
+      ['示例','关注公众号 50、体验发现应用 50、桌面端对话 50、领 Buddy 300']
+    ]},
+    { name:'邀请好友', amount:'最高 650', hint:'使用 + 活跃 + 付费', rows:[
+      ['入口','头像菜单 → 去邀约'],
+      ['阶梯','首次对话/任务 +50，7 天内活跃满 3 天 +100，30 天内首次付费 +500'],
+      ['好友','注册得 2,000，首次付费再得 500']
+    ]},
+    { name:'分享产物', amount:'30', hint:'分享生成产物链接', rows:[
+      ['入口','PC 客户端产物 → 分享'],
+      ['条件','同一链接有 3 位用户查看'],
+      ['限制','每个活动期每账号限领一次']
+    ]},
+    { name:'教师专属', amount:'2,000/月', hint:'尊师惠师 + 教育公益版', rows:[
+      ['尊师惠师','中国教师小程序认证 → 公众号发「尊师惠师」领 2,000，至 2027-03-31'],
+      ['教育公益版','公众号「教育公益」申请，每月 1 号到账 2,000，连续 12 个月'],
+      ['条件','限在职教师身份']
+    ]}
+  ];
+  const guidePanel=document.getElementById('guidePanel'), guideMask=document.getElementById('guideMask');
+  const guideBtn=document.getElementById('guideBtn'), guideClose=document.getElementById('guideClose');
+  const escGuide=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  document.getElementById('guideGrid').innerHTML=GUIDES.map(g=>`
+    <details class="gcard">
+      <summary>
+        <span class="gcard-top"><span class="gcard-name">${escGuide(g.name)}</span><span class="gcard-amt num">${escGuide(g.amount)}</span></span>
+        <span class="gcard-hint">${escGuide(g.hint)}</span>
+        <span class="gcard-plus" aria-hidden="true">＋</span>
+      </summary>
+      <div class="gcard-detail">
+        <dl class="gkv">${g.rows.map(([k,v])=>`<dt>${escGuide(k)}</dt><dd>${escGuide(v)}</dd>`).join('')}</dl>
+      </div>
+    </details>`).join('');
+  function openGuide(){
+    guidePanel.classList.add('open');guideMask.classList.add('open');
+    guideBtn.setAttribute('aria-expanded','true');guideClose.focus();
+  }
+  function closeGuide(){
+    guidePanel.classList.remove('open');guideMask.classList.remove('open');
+    guideBtn.setAttribute('aria-expanded','false');guideBtn.focus();
+  }
+  guideBtn.addEventListener('click',openGuide);
+  guideClose.addEventListener('click',closeGuide);
+  guideMask.addEventListener('click',closeGuide);
+  document.addEventListener('keydown',e=>{if(e.key==='Escape'&&guidePanel.classList.contains('open'))closeGuide()});
 </script>
 </body>
 </html>
