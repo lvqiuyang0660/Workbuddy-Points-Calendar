@@ -8,16 +8,18 @@ echo   WorkBuddy 积分账本
 echo   ------------------------------------
 echo.
 
-REM 1. 检查 Node.js
+REM 1. 定位 Node.js：系统已装则用系统，否则自动获取便携版 LTS
+set "NODE_EXE="
 where node >nul 2>nul
-if errorlevel 1 (
-  echo   [未找到 Node.js]
+if not errorlevel 1 set "NODE_EXE=node"
+if not defined NODE_EXE if exist "%~dp0.node-runtime\node.exe" set "NODE_EXE=%~dp0.node-runtime\node.exe"
+
+if not defined NODE_EXE (
+  echo   [未找到 Node.js，首次运行需联网自动获取 LTS 版]
   echo.
-  echo   请先安装 Node.js（https://nodejs.org 下载 LTS 版，一路下一步即可），
-  echo   安装完重新双击本文件。
-  echo.
-  pause
-  exit /b 1
+  powershell -NoProfile -ExecutionPolicy Bypass -File "%~dp0get-node.ps1"
+  if errorlevel 1 goto :NODE_FAIL
+  set "NODE_EXE=%~dp0.node-runtime\node.exe"
 )
 
 REM 2. 检查 WorkBuddy 是否已登录（IPC 端点）
@@ -35,14 +37,8 @@ REM 3. 首次运行：采集本人账本（没有账本文件时）
 if not exist "ledger.json" (
   echo   首次运行，正在采集你的积分账本，请稍候...
   echo.
-  node collect.js
-  if errorlevel 1 (
-    echo.
-    echo   [采集失败] 请确认 WorkBuddy 已登录、网络正常后重试。
-    echo.
-    pause
-    exit /b 1
-  )
+  "%NODE_EXE%" collect.js
+  if errorlevel 1 goto :COLLECT_FAIL
   echo.
   echo   账本已建立，正在启动服务...
   echo.
@@ -58,7 +54,7 @@ if not errorlevel 1 (
 )
 
 REM 5. 启动实时服务（后台）并打开浏览器
-start "积分账本服务" /min node server.js
+start "积分账本服务" /min "%NODE_EXE%" server.js
 timeout /t 3 >nul
 start "" "http://127.0.0.1:8799/"
 
@@ -71,3 +67,18 @@ echo   下次使用：再次双击本文件（会跳过采集，直接用已有�
 echo.
 timeout /t 8 >nul
 exit /b 0
+
+:COLLECT_FAIL
+echo.
+echo   [采集失败] 请确认 WorkBuddy 已登录、网络正常后重试。
+echo.
+pause
+exit /b 1
+
+:NODE_FAIL
+echo.
+echo   [Node.js 自动获取失败]
+echo   请检查网络后重试；或手动安装 Node.js LTS：https://nodejs.org
+echo.
+pause
+exit /b 1

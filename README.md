@@ -4,7 +4,7 @@
 
 ## 快速开始
 
-**启动前先备好两样**：安装 [Node.js](https://nodejs.org) LTS 版；打开并登录 WorkBuddy 桌面客户端（保持运行，账本靠它读取本机数据）。
+**只需登录 WorkBuddy 桌面客户端**（保持运行，账本靠它读取本机数据）。Node.js 无需手动安装：系统未装时，首次双击 `启动.bat` 会自动下载 LTS 便携版到 `.node-runtime` 文件夹，之后离线可用；系统已装则直接用。
 
 1. 点右侧 **Releases**，下载 `WorkBuddy-Points-Ledger-OneClick.zip`
 2. 解压，进入 `WorkBuddy积分账本-一键启动版` 文件夹
@@ -22,7 +22,7 @@
 
 ## 常见问题
 
-- **提示「未找到 Node.js」**：安装 Node.js LTS 后重新双击 `启动.bat`
+- **提示「Node.js 自动获取失败」**：检查网络后重试；或手动安装 Node.js LTS 后重新双击（脚本会自动检测到系统里已有的 Node.js）
 - **提示「未检测到 WorkBuddy 登录态」**：打开并登录 WorkBuddy 客户端，保持运行后重试
 - **想关掉**：关掉最小化运行的「积分账本服务」窗口
 - **换电脑或换账号**：删除 `ledger.json`、`ledger-data.js`，再双击 `启动.bat` 重新采集
@@ -38,14 +38,17 @@ node server.js       # 启动实时服务
 
 浏览器访问 `http://127.0.0.1:8799/`；可用环境变量 `LEDGER_PORT` 修改端口。手动补采历史：`node collect.js --backfill`。
 
+没有装 Node.js 时，命令行可用自动下载的便携版：`.node-runtime\node.exe collect.js --backfill`。
+
 | 文件 | 用途 |
 | --- | --- |
 | `index.html` | 页面主体（直接打开显示离线快照，实时数据需配合服务） |
 | `server.js` | 本地实时服务，`/api/live`、`/api/usage` 接口 |
 | `collect.js` | 账本采集脚本 |
 | `wbipc.js` | 与 WorkBuddy 客户端的本地 IPC 通信 |
+| `get-node.ps1` | 系统无 Node.js 时自动下载 LTS 便携版（官方源 + 国内镜像回退） |
 | `WorkBuddy积分账本-一键启动版/` | 一键启动目录，含 `启动.bat` 与 `使用说明.txt` |
 
 ## 隐私
 
-`ledger.json`、`ledger-data.js` 等真实账本文件已列入 `.gitignore`，不会进入仓库；实时取数走本机 IPC，不经过第三方服务。
+`ledger.json`、`ledger-data.js` 等真实账本文件已列入 `.gitignore`，不会进入仓库；实时取数走本机 IPC，不经过第三方服务。自动下载的 Node.js 二进制只用于运行本仓库脚本，不收集任何数据。

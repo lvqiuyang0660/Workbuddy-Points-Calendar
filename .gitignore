@@ -11,6 +11,9 @@ ledger*.js
 # 分享包 zip（二进制副本，源码已在目录中）
 *.zip
 
+# 自动下载的 Node.js 运行时（本机生成，不入库）
+.node-runtime/
+
 # 临时文件与浏览器验证 profile
 _*
 *.log
