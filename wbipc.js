@@ -6,8 +6,10 @@
 const net = require('net');
 const crypto = require('crypto');
 const fs = require('fs');
+const os = require('os');
+const path = require('path');
 
-const ENDPOINT_FILE = 'C:/Users/Yang/.workbuddy/wbipc/endpoint.json';
+const ENDPOINT_FILE = path.join(os.homedir(), '.workbuddy', 'wbipc', 'endpoint.json');
 
 function loadEndpoint() {
   const j = JSON.parse(fs.readFileSync(ENDPOINT_FILE, 'utf8'));

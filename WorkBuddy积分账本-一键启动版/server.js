@@ -57,7 +57,7 @@ function extractProjects(input) {
   const re = /([A-Za-z]:\\(?:[^\\\n<>"']+\\)+[^\\\s，,。;；]+)/g;
   while ((m = re.exec(text))) {
     let p = m[1].replace(/\\+$/, '');
-    if (/\.ssh|\\Users\\Yang\\(?:\.workbuddy|AppData)|clipboard-images|\.sync-state|node_modules/i.test(p)) continue;
+    if (/\.ssh|\\Users\\[^\\]+\\(?:\.workbuddy|AppData)|clipboard-images|\.sync-state|node_modules/i.test(p)) continue;
     if (/\.(png|jpg|mjs|js|json|log|key)$/i.test(p)) continue;
     if (!/Workbuddy|竞对|团队协作|Claw|项目|开发/i.test(p)) continue;
     out.push(p);
