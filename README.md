@@ -12,7 +12,7 @@
 
 ## 快速开始
 
-前往 [Releases](../../releases/latest) 下载 `WorkBuddy积分账本-一键启动版.zip`，解压后双击文件夹里的 **`启动.bat`** 即可，无需 git 或命令行。
+前往 [Releases](../../releases/latest) 下载 `WorkBuddy-Points-Ledger-OneClick.zip`，解压后双击 `WorkBuddy积分账本-一键启动版` 文件夹里的 **`启动.bat`** 即可，无需 git 或命令行。
 
 ## 使用
 
