@@ -46,27 +46,27 @@ const PURPOSE_LABEL = {
   context_summary_pre_message: '发送前整理上下文',
 };
 
-/** 从请求原文提取工作区路径：优先"工作区 X:\..."锚点，避免误抓密钥/脚本路径 */
+/** 从请求原文提取工作区路径：优先"工作区 <路径>"锚点，避免误抓密钥/脚本路径 */
 function extractProjects(input) {
   const text = input || '';
   const out = [];
-  const anchored = /工作区\s+([A-Za-z]:\\(?:[^\\\n，,。;；`")]+\\)*[^\\\s，,。;；`")]+)/g;
+  const anchored = /工作区\s+((?:[A-Za-z]:\\|\/(?:Users|Volumes|home|private)\/)[^\s，,。;；`")]+)/g;
   let m;
-  while ((m = anchored.exec(text))) out.push(m[1].replace(/\\+$/, ''));
+  while ((m = anchored.exec(text))) out.push(m[1].replace(/[\\/]+$/, ''));
   if (out.length) return out;
-  const re = /([A-Za-z]:\\(?:[^\\\n<>"']+\\)+[^\\\s，,。;；]+)/g;
+  const re = /([A-Za-z]:\\(?:[^\\\n<>"']+\\)+[^\\\s，,。;；]+|\/(?:Users|Volumes|home)\/[^\s，,。;；<>"']+)/g;
   while ((m = re.exec(text))) {
-    let p = m[1].replace(/\\+$/, '');
-    if (/\.ssh|\\Users\\[^\\]+\\(?:\.workbuddy|AppData)|clipboard-images|\.sync-state|node_modules/i.test(p)) continue;
+    let p = m[1].replace(/[\\/]+$/, '');
+    if (/\.ssh|[\\/](?:Users|home)[\\/][^\\/]+[\\/](?:\.workbuddy|AppData)|\.workbuddy|clipboard-images|\.sync-state|node_modules/i.test(p)) continue;
     if (/\.(png|jpg|mjs|js|json|log|key)$/i.test(p)) continue;
     if (!/Workbuddy|竞对|团队协作|Claw|项目|开发/i.test(p)) continue;
     out.push(p);
   }
   return out;
 }
-function projectName(path) {
-  const parts = path.split('\\').filter(Boolean);
-  return parts.length >= 2 ? `${parts[parts.length - 2]}\\${parts[parts.length - 1]}` : (parts[0] || path);
+function projectName(p) {
+  const parts = p.split(/[\\/]/).filter(Boolean);
+  return parts.length >= 2 ? `${parts[parts.length - 2]}${path.sep}${parts[parts.length - 1]}` : (parts[0] || p);
 }
 
 function num(v) { const n = Number(v); return Number.isFinite(n) ? n : 0; }
