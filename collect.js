@@ -8,8 +8,8 @@
  *   3) 逐笔消耗 /billing/meter/get-user-request-usage
  *      → requestTime + credit，按日聚合真实消耗（近 30 天）
  *   4) 已过期明细 /billing/meter/get-user-resource-free-packages（+paid）
- *      → Status=2 的 247 笔，按 CycleEndTime 回填历史作废量与到账量，
- *        剩余 CapacityRemainPrecise 之和即累计过期积分
+ *      → 与有效账户按 AccountId 去重合并（expired-core.js），
+ *        产出的历史作废量与累计过期积分恒等
  *
  * 用法：
  *   node collect.js                       采集今日快照 + 刷新逐笔回填
@@ -25,6 +25,7 @@
 const fs = require('fs');
 const path = require('path');
 const { WbipcClient, loadEndpoint } = require('./wbipc');
+const { num, dayOf, accountKey, dedupeAccounts, aggregateExpired } = require('./expired-core');
 
 const DIR = __dirname;
 const LEDGER = path.join(DIR, 'ledger.json');
@@ -52,16 +53,6 @@ function todayStr(d = new Date()) {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 }
 function nowISO() { return new Date().toISOString(); }
-// 时间戳 → 本地日期；字符串 "YYYY-MM-DD ..." → 前 10 位
-function dayOf(t) {
-  if (t == null) return null;
-  if (typeof t === 'number') {
-    const d = new Date(t);
-    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-  }
-  return String(t).slice(0, 10);
-}
-function num(v) { const n = Number(v); return Number.isFinite(n) ? n : 0; }
 
 function emptyLedger() {
   return {
@@ -250,42 +241,28 @@ async function fetchExpiredPackages() {
         page++;
       }
     }
-    return all;
+    return dedupeAccounts(all);
   });
 }
 
-/** 已过期明细 → 历史每日作废量 / 到账量 / 累计过期（全量覆盖，幂等） */
-function applyExpiredBackfill(ledger, records, activeExpired = 0) {
-  const exp = {}, gains = {};
-  let expiredTotal = 0;
-  for (const a of records) {
-    const remain = num(a.CapacityRemainPrecise != null ? a.CapacityRemainPrecise :
-                    (a.CapacityRemain != null ? a.CapacityRemain : a.CycleCapacityRemain));
-    const size = num(a.CapacitySizePrecise != null ? a.CapacitySizePrecise : a.CapacitySize);
-    const g = dayOf(a.CreateTime);
-    if (g) gains[g] = (gains[g] || 0) + size;
-    // 官方列表展示的「过期时间」= CycleEndTime
-    const e = dayOf(a.CycleEndTime) || dayOf(a.ExpiredTime) || dayOf(a.DeductionEndTime);
-    if (e) exp[e] = (exp[e] || 0) + remain;
-    expiredTotal += remain;
-  }
-  const round = o => { for (const k of Object.keys(o)) o[k] = Math.round(o[k] * 100) / 100; return o; };
-  ledger.expiredSchedule = round(exp);
-  ledger.expiredGains = round(gains);
-  expiredTotal = Math.round((expiredTotal + activeExpired) * 100) / 100;
+/** 已过期明细 + 有效账户 → 去重后的历史每日作废量 / 到账量 / 累计过期（全量覆盖，幂等） */
+function applyExpiredBackfill(ledger, records, activeAccounts = []) {
+  const r = aggregateExpired(records, activeAccounts);
+  ledger.expiredSchedule = r.schedule;
+  ledger.expiredGains = r.gains;
   ledger.expiredMeta = {
-    capturedAt: nowISO(), records: records.length, total: expiredTotal,
-    firstDay: Object.keys(exp).sort()[0] || null,
-    lastDay: Object.keys(exp).sort().pop() || null,
+    capturedAt: nowISO(), records: r.records, total: r.total, deduped: r.deduped,
+    firstDay: Object.keys(r.schedule).sort()[0] || null,
+    lastDay: Object.keys(r.schedule).sort().pop() || null,
   };
-  ledger.totalExpiredBase = expiredTotal;
-  return { exp, gains, expiredTotal, records: records.length };
+  ledger.totalExpiredBase = r.total;
+  return { ...r, expiredTotal: r.total };
 }
 
-/** 用逐笔账户回填 gains / expireSchedule / 累计过期 */
+/** 用逐笔账户回填 gains / expireSchedule（累计过期由 applyExpiredBackfill 统一产出） */
 function applyBackfill(ledger, accounts) {
   const gains = {}, exp = {};
-  let totalSize = 0, totalUsed = 0, totalRemain = 0, expiredTotal = 0;
+  let totalSize = 0, totalUsed = 0, totalRemain = 0, activeExpiredTotal = 0;
   const today = todayStr();
   for (const a of accounts) {
     const size = num(a.CycleCapacitySize != null ? a.CycleCapacitySize : a.CapacitySize);
@@ -303,8 +280,8 @@ function applyBackfill(ledger, accounts) {
     let e = dayOf(a.CycleEndTime);
     if (a.Status === 3 && a.ExpiredTime) e = dayOf(a.ExpiredTime);
     if (e) exp[e] = (exp[e] || 0) + remain;
-    // 已过期：到期日已过且仍有剩余
-    if (e && e < today) expiredTotal += remain;
+    // 有效账户中已过期且有剩余：仅作统计参考，由 applyExpiredBackfill 去重后统一写入
+    if (e && e < today && remain > 0) activeExpiredTotal += remain;
   }
   const round = o => { for (const k of Object.keys(o)) o[k] = Math.round(o[k] * 100) / 100; return o; };
   ledger.gains = round(gains);
@@ -315,9 +292,7 @@ function applyBackfill(ledger, accounts) {
     totalUsed: Math.round(totalUsed * 100) / 100,
     totalRemain: Math.round(totalRemain * 100) / 100,
   };
-  // 累计过期：以逐笔真实算出的值为准（即使为 0），不再保留演示期手工填的假基数
-  ledger.totalExpiredBase = Math.round(expiredTotal * 100) / 100;
-  return { gains, exp, expiredTotal, totalSize, totalUsed };
+  return { gains, exp, activeExpiredTotal: Math.round(activeExpiredTotal * 100) / 100, totalSize, totalUsed };
 }
 
 function doBackfill(ledger, accounts) {
@@ -327,15 +302,15 @@ function doBackfill(ledger, accounts) {
   console.log('  历史到账日', Object.keys(r.gains).length, '天');
   console.log('  历史到期日', Object.keys(r.exp).length, '天');
   console.log('  累计容量', r.totalSize, '已用', r.totalUsed);
-  console.log('  真实累计过期', r.expiredTotal, '（覆盖手工基数）');
+  console.log('  有效账户中已过期剩余', r.activeExpiredTotal, '（与已过期明细去重后写入累计过期）');
   return r;
 }
 
 function doCollect(seedMode) {
   const ledger = loadLedger();
   return Promise.all([fetchSummary(), fetchAccounts(), fetchUsage(), fetchExpiredPackages()]).then(([summary, accounts, usage, expired]) => {
-    const today = applyBackfill(ledger, accounts);   // 逐笔账户 → 到账/到期/累计过期
-    const expiredAgg = applyExpiredBackfill(ledger, expired, today.expiredTotal); // 已过期明细 → 历史作废
+    const today = applyBackfill(ledger, accounts);   // 逐笔账户 → 到账/到期
+    const expiredAgg = applyExpiredBackfill(ledger, expired, accounts); // 两路去重 → 历史作废与累计过期
     const spentAgg = applySpends(ledger, usage);     // 逐笔流水 → 每日消耗（权威）
     const date = todayStr();
     const usedNow = today.totalUsed;
@@ -363,7 +338,7 @@ function doCollect(seedMode) {
     console.log(`  今日消耗    −${spent}（逐笔流水 ${ledger.usageMeta.records} 条聚合）`);
     console.log(`  逐笔账户    ${accounts.length} 笔`);
     console.log(`  历史消耗    已回填 ${Object.keys(ledger.spends).length} 天 / ${spentAgg.total} 分`);
-    console.log(`  已过期明细  ${expiredAgg.records} 笔 / 作废 ${expiredAgg.expiredTotal} / ${Object.keys(expiredAgg.exp).length} 天`);
+    console.log(`  已过期明细  ${expiredAgg.records} 笔 / 作废 ${expiredAgg.total} / ${Object.keys(expiredAgg.schedule).length} 天`);
     console.log(`  账本快照数  ${ledger.snapshots.length}`);
     return snap;
   });
@@ -419,11 +394,11 @@ function doStatus() {
       const [accounts, usage, expired] = await Promise.all([fetchAccounts(), fetchUsage(), fetchExpiredPackages()]);
       const ledger = loadLedger();
       const r = doBackfill(ledger, accounts);
-      const e = applyExpiredBackfill(ledger, expired, r.expiredTotal);
+      const e = applyExpiredBackfill(ledger, expired, accounts);
       const s = applySpends(ledger, usage);
       saveLedger(ledger);
       console.log(`[消耗回填成功] ${s.records} 条流水 / ${Object.keys(s.spends).length} 天 / ${s.total} 分`);
-      console.log(`[已过期回填成功] ${e.records} 笔 / 作废 ${e.expiredTotal} / ${Object.keys(e.exp).length} 天`);
+      console.log(`[已过期回填成功] ${e.records} 笔 / 作废 ${e.total} / ${Object.keys(e.schedule).length} 天`);
       return r;
     }
     await doCollect(args.includes('--seed'));

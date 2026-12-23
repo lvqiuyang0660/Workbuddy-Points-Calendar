@@ -7,7 +7,7 @@
  *      全程不接触 token。返回余额、今日到账/消耗、近3日到期、累计过期。
  *
  * 口径：今日消耗 = 官方逐笔流水当日 credit 之和；
- *       累计过期 = 官方已过期明细剩余之和（5 分钟缓存）；
+ *       累计过期 = 官方已过期明细与有效账户按 AccountId 去重合并（expired-core.js，明细 5 分钟缓存）；
  *       余额 = summary 接口实时值。
  *
  * 启动：node server.js   然后访问 http://127.0.0.1:8799/
@@ -17,6 +17,7 @@ const http = require('http');
 const fs = require('fs');
 const path = require('path');
 const { WbipcClient, loadEndpoint } = require('./wbipc');
+const { dedupeAccounts, aggregateExpired } = require('./expired-core');
 
 const PORT = Number(process.env.LEDGER_PORT) || 8799;
 const DIR = __dirname;
@@ -35,7 +36,7 @@ const PAID_CODES = [
   'TCACA_code_009_0XmEQc2xOf', 'TCACA_code_038_OhvqZtiPKr', 'TCACA_code_044_JRZ9sYCgua',
   'TCACA_code_045_JuyAXGlovx', 'TCACA_code_046_LfNpbzEa5X',
 ];
-let expiredCache = { at: 0, value: null };
+let expiredCache = { at: 0, rows: null };
 let usageCache = new Map();  // date -> { at, value }，按日期缓存任意一天的消耗明细
 let accountCache = { at: 0, value: null };
 const PURPOSE_LABEL = {
@@ -166,10 +167,10 @@ function fetchTodaySpent(c) {
   return fetchUsageDetail(c, todayStr());
 }
 
-/** 累计过期：官方已过期明细（Status=2），5 分钟缓存避免 15 秒轮询重复拉全量 */
-async function fetchExpiredTotal(c) {
-  if (expiredCache.value && Date.now() - expiredCache.at < 5 * 60 * 1000) return expiredCache.value;
-  let total = 0, records = 0;
+/** 官方已过期明细（Status=2），按 AccountId 去重；5 分钟缓存避免 15 秒轮询重复拉全量 */
+async function fetchExpiredRows(c) {
+  if (expiredCache.rows && Date.now() - expiredCache.at < 5 * 60 * 1000) return expiredCache.rows;
+  const all = [];
   for (const [path, codes] of [[FREE_PACKAGES_PATH, BENEFIT_CODES], [PAID_PACKAGES_PATH, PAID_CODES]]) {
     let page = 1, got = 0;
     while (page <= 30) {
@@ -182,17 +183,14 @@ async function fetchExpiredTotal(c) {
       if (b.code !== 0) throw new Error('已过期明细异常: ' + JSON.stringify(b).slice(0, 120));
       const d = b.data || {};
       const arr = d.Accounts || [];
-      for (const a of arr) {
-        total += num(a.CapacityRemainPrecise != null ? a.CapacityRemainPrecise :
-                    (a.CapacityRemain != null ? a.CapacityRemain : a.CycleCapacityRemain));
-        records++; got++;
-      }
+      all.push(...arr);
+      got += arr.length;
       if (arr.length < 200 || got >= (d.TotalCount || 0)) break;
       page++;
     }
   }
-  expiredCache = { at: Date.now(), value: { total: Math.round(total * 100) / 100, records } };
-  return expiredCache.value;
+  expiredCache = { at: Date.now(), rows: dedupeAccounts(all) };
+  return expiredCache.rows;
 }
 
 /** 当前登录用户：官方 /console/account，10 分钟缓存 */
@@ -219,17 +217,19 @@ async function liveData() {
   const c = new WbipcClient(endpoint, ticket);
   await c.connect();
   try {
-    const [sr, ar, ur, exr, acc] = await Promise.all([
+    const [sr, ar, ur, exrRows, acc] = await Promise.all([
       c.fetch(SUMMARY_PATH, 'POST', {}),
       c.fetch(RESOURCE_PATH, 'POST', {}),
       fetchTodaySpent(c),
-      fetchExpiredTotal(c).catch(() => null),
+      fetchExpiredRows(c).catch(() => null),
       fetchAccount(c).catch(() => null),
     ]);
     const sb = JSON.parse(Buffer.from(sr.body_b64, 'base64').toString('utf8'));
     const ab = JSON.parse(Buffer.from(ar.body_b64, 'base64').toString('utf8'));
     if (sb.code !== 0 || !sb.data) throw new Error('余额接口异常: ' + JSON.stringify(sb).slice(0, 120));
     const accounts = (ab.data && ab.data.Response && ab.data.Response.Data && ab.data.Response.Data.Accounts) || [];
+    // 与 collect.js 共用 expired-core：按 AccountId 去重，日历与累计口径恒等
+    const exr = exrRows ? aggregateExpired(exrRows, accounts) : null;
 
     const usedNow = accounts.reduce((s, a) => s + preciseUsed(a), 0);
     const date = todayStr();
