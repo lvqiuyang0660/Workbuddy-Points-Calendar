@@ -4,11 +4,16 @@
 
 ## 快速开始
 
-**只需登录 WorkBuddy 桌面客户端**（保持运行，账本靠它读取本机数据）。Node.js 无需手动安装：系统未装时，首次双击 `启动.bat` 会自动下载 LTS 便携版到 `.node-runtime` 文件夹，之后离线可用；系统已装则直接用。
+**只需登录 WorkBuddy 桌面客户端**（保持运行，账本靠它读取本机数据）。
 
-1. 点右侧 **Releases**，下载 `WorkBuddy-Points-Ledger-OneClick.zip`
-2. 解压，进入 `WorkBuddy积分账本-一键启动版` 文件夹
-3. 双击 **`启动.bat`**，浏览器会自动打开 `http://127.0.0.1:8799/`
+点右侧 **Releases**，按自己的情况二选一：
+
+| 你的情况 | 下载文件 | 大小 | 说明 |
+| --- | --- | --- | --- |
+| 电脑已装 Node.js，或能联网 | `WorkBuddy-Points-Ledger-OneClick.zip` | 33 KB | 已装直接用；未装时首次自动下载 LTS 便携版 |
+| 没装 Node.js、网络受限、想完全离线 | `WorkBuddy-Points-Ledger-Offline.zip` | 37 MB | 内置 Node.js LTS，零下载、零联网 |
+
+两个包功能完全一样，只是运行时来源不同。解压后进入 `WorkBuddy积分账本-一键启动版` 文件夹，双击 **`启动.bat`**，浏览器自动打开 `http://127.0.0.1:8799/`。
 
 首次运行会自动采集本人账本，稍等几秒；之后再次双击直接秒开。无需 git、无需敲命令。
 
@@ -22,7 +27,8 @@
 
 ## 常见问题
 
-- **提示「Node.js 自动获取失败」**：检查网络后重试；或手动安装 Node.js LTS 后重新双击（脚本会自动检测到系统里已有的 Node.js）
+- **不知道该下哪个包**：已装 Node.js 或能联网 → 33 KB 轻量版；没装 Node.js 又不想等下载 → 37 MB 离线完整版
+- **提示「Node.js 自动获取失败」**：直接改用离线完整版；或检查网络后重试、手动安装 Node.js LTS 后重新双击（脚本会自动检测到系统里已有的 Node.js）
 - **提示「未检测到 WorkBuddy 登录态」**：打开并登录 WorkBuddy 客户端，保持运行后重试
 - **想关掉**：关掉最小化运行的「积分账本服务」窗口
 - **换电脑或换账号**：删除 `ledger.json`、`ledger-data.js`，再双击 `启动.bat` 重新采集
@@ -38,7 +44,7 @@ node server.js       # 启动实时服务
 
 浏览器访问 `http://127.0.0.1:8799/`；可用环境变量 `LEDGER_PORT` 修改端口。手动补采历史：`node collect.js --backfill`。
 
-没有装 Node.js 时，命令行可用自动下载的便携版：`.node-runtime\node.exe collect.js --backfill`。
+离线完整版自带 `.node-runtime\node.exe`，轻量版首次运行后也会自动下载到同一位置，可用 `.node-runtime\node.exe collect.js --backfill`。
 
 | 文件 | 用途 |
 | --- | --- |
@@ -51,4 +57,4 @@ node server.js       # 启动实时服务
 
 ## 隐私
 
-`ledger.json`、`ledger-data.js` 等真实账本文件已列入 `.gitignore`，不会进入仓库；实时取数走本机 IPC，不经过第三方服务。自动下载的 Node.js 二进制只用于运行本仓库脚本，不收集任何数据。
+`ledger.json`、`ledger-data.js` 等真实账本文件已列入 `.gitignore`，不会进入仓库；实时取数走本机 IPC，不经过第三方服务。自动下载或内置自带的 Node.js 二进制只用于运行本仓库脚本，不收集任何数据。
