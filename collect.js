@@ -166,12 +166,11 @@ async function fetchAccounts() {
  * 每条带 requestTime + credit(消耗分)，是官方给出的权威消耗数据。
  * 分页拉全量（近30天），按本地日聚合。
  */
-async function fetchUsage(days = 30) {
+async function fetchUsage(days = 30, onProgress) {
   return withClient(async c => {
     const end = new Date();
     const start = new Date(end.getTime() - days * 24 * 60 * 60 * 1000);
     const fmt = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')} 00:00:00`;
-    const endTime = new Date(end); endTime.setHours(23, 59, 59, 999);
     const all = [];
     const size = 100;
     let page = 1;
@@ -186,6 +185,7 @@ async function fetchUsage(days = 30) {
       const d = body.data && body.data.data ? body.data.data : [];
       const total = (body.data && body.data.total) || 0;
       all.push(...d);
+      if (onProgress) onProgress(page, all.length, total);
       if (d.length < size || all.length >= total) break;
       page++;
     }
@@ -221,7 +221,7 @@ function applySpends(ledger, usage) {
  * Status=2 即已过期；PackageCodes 必传，否则接口报 10001。
  * 返回体在 IPC 下是 body.data.Accounts / body.data.TotalCount（少一层 data）。
  */
-async function fetchExpiredPackages() {
+async function fetchExpiredPackages(onProgress) {
   return withClient(async c => {
     const all = [];
     for (const [path, codes] of [[FREE_PACKAGES_PATH, BENEFIT_CODES], [PAID_PACKAGES_PATH, PAID_CODES]]) {
@@ -237,6 +237,7 @@ async function fetchExpiredPackages() {
         const d = body.data || {};
         const arr = d.Accounts || [];
         all.push(...arr);
+        if (onProgress) onProgress(path === FREE_PACKAGES_PATH ? '奖励积分' : '付费积分', page, all.length, d.TotalCount || 0);
         if (arr.length < 200 || all.length >= (d.TotalCount || 0)) break;
         page++;
       }
@@ -307,8 +308,25 @@ function doBackfill(ledger, accounts) {
 }
 
 function doCollect(seedMode) {
+  const t0 = Date.now();
   const ledger = loadLedger();
-  return Promise.all([fetchSummary(), fetchAccounts(), fetchUsage(), fetchExpiredPackages()]).then(([summary, accounts, usage, expired]) => {
+  let done = 0;
+  const step = (name, detail) => {
+    done++;
+    console.log(`[进度 ${String(Math.round(done / 4 * 100)).padStart(3, ' ')}% · ${done}/4] ${name} 完成${detail ? '（' + detail + '）' : ''}`);
+  };
+  console.log('[进度   0% · 0/4] 开始采集：余额快照、逐笔账户、消耗流水、已过期明细（4 路并行）');
+  const pSummary = fetchSummary().then(r => { step('余额快照', '余额 ' + r.total); return r; });
+  const pAccounts = fetchAccounts().then(r => { step('逐笔账户', r.length + ' 笔'); return r; });
+  const pUsage = fetchUsage(30, (page, got, total) => {
+    console.log(`[进行中] 消耗流水 第 ${page} 页，已取 ${got} 条${total ? ' / 共 ' + total + ' 条' : ''}...`);
+  }).then(r => { step('消耗流水', r.length + ' 条'); return r; });
+  const pExpired = fetchExpiredPackages((kind, page, got, total) => {
+    console.log(`[进行中] 已过期明细（${kind}）第 ${page} 页，已取 ${got} 笔${total ? ' / 共 ' + total + ' 笔' : ''}...`);
+  }).then(r => { step('已过期明细', r.length + ' 笔'); return r; });
+
+  return Promise.all([pSummary, pAccounts, pUsage, pExpired]).then(([summary, accounts, usage, expired]) => {
+    console.log('[进度 100%] 数据齐全，正在计算并写入账本...');
     const today = applyBackfill(ledger, accounts);   // 逐笔账户 → 到账/到期
     const expiredAgg = applyExpiredBackfill(ledger, expired, accounts); // 两路去重 → 历史作废与累计过期
     const spentAgg = applySpends(ledger, usage);     // 逐笔流水 → 每日消耗（权威）
@@ -332,7 +350,7 @@ function doCollect(seedMode) {
     if (idx >= 0) ledger.snapshots[idx] = snap;
     else ledger.snapshots.push(snap);
     saveLedger(ledger);
-    console.log(`[采集成功] ${date}`);
+    console.log(`[采集成功] ${date}（耗时 ${((Date.now() - t0) / 1000).toFixed(1)} 秒）`);
     console.log(`  余额        ${summary.total}`);
     console.log(`  今日到账    +${earned}`);
     console.log(`  今日消耗    −${spent}（逐笔流水 ${ledger.usageMeta.records} 条聚合）`);
@@ -391,7 +409,14 @@ function doStatus() {
     }
     if (args[0] === '--status') return doStatus();
     if (args[0] === '--backfill') {
-      const [accounts, usage, expired] = await Promise.all([fetchAccounts(), fetchUsage(), fetchExpiredPackages()]);
+      let done = 0;
+      const step = name => { done++; console.log(`[进度 ${String(Math.round(done / 3 * 100)).padStart(3, ' ')}% · ${done}/3] ${name} 完成`); };
+      console.log('[进度   0% · 0/3] 开始回填：逐笔账户、消耗流水、已过期明细（3 路并行）');
+      const [accounts, usage, expired] = await Promise.all([
+        fetchAccounts().then(r => { step('逐笔账户'); return r; }),
+        fetchUsage(30, (page, got) => console.log(`[进行中] 消耗流水 第 ${page} 页，已取 ${got} 条...`)).then(r => { step('消耗流水'); return r; }),
+        fetchExpiredPackages((kind, page, got) => console.log(`[进行中] 已过期明细（${kind}）第 ${page} 页，已取 ${got} 笔...`)).then(r => { step('已过期明细'); return r; }),
+      ]);
       const ledger = loadLedger();
       const r = doBackfill(ledger, accounts);
       const e = applyExpiredBackfill(ledger, expired, accounts);

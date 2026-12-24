@@ -62,13 +62,35 @@ if lsof -nP -iTCP:8799 -sTCP:LISTEN >/dev/null 2>&1; then
   exit 0
 fi
 
-# 5. 后台启动服务并打开浏览器
+# 5. 后台启动服务，等端口真正就绪后再打开浏览器
+echo "  正在启动实时服务..."
+rm -f ".server.log"
 nohup "$NODE_EXE" server.js > ".server.log" 2>&1 &
-sleep 2
+READY=0
+for i in $(seq 1 30); do
+  if lsof -nP -iTCP:8799 -sTCP:LISTEN >/dev/null 2>&1; then
+    READY=1
+    break
+  fi
+  echo "  正在等待服务就绪... $i/30 秒"
+  sleep 1
+done
+
+if [ "$READY" -ne 1 ]; then
+  echo
+  echo "  [服务启动超时] 30 秒内 8799 端口未就绪。"
+  echo "  --- 服务日志 ---"
+  cat ".server.log" 2>/dev/null
+  echo "  请截图本窗口反馈，勿直接关闭。"
+  echo
+  read -r -p "  按回车键关闭..." _
+  exit 1
+fi
+
 open "http://127.0.0.1:8799/"
 
 echo
-echo "  已启动，浏览器正在打开页面。"
+echo "  服务已就绪，浏览器正在打开页面。"
 echo "  页面每 15 秒自动刷新余额与消耗。"
 echo
 echo "  关闭方法：在终端执行 pkill -f 'server.js'"

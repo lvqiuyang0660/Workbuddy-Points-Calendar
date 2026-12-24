@@ -1,4 +1,5 @@
 ﻿@echo off
+setlocal EnableDelayedExpansion
 chcp 65001 >nul
 title WorkBuddy 积分账本
 cd /d "%~dp0"
@@ -53,19 +54,47 @@ if not errorlevel 1 (
   exit /b 0
 )
 
-REM 5. 启动实时服务（后台）并打开浏览器
-start "积分账本服务" /min "%NODE_EXE%" server.js
-timeout /t 3 >nul
-start "" "http://127.0.0.1:8799/"
+REM 5. 启动实时服务（后台），等端口真正就绪后再打开浏览器
+set "SERVER_LOG=%~dp0.server.log"
+if exist "%SERVER_LOG%" del /q "%SERVER_LOG%" >nul 2>nul
+echo   正在启动实时服务...
+start "积分账本服务" /min /d "%~dp0." cmd /c ""%NODE_EXE%" server.js > "%SERVER_LOG%" 2>&1"
 
+set "READY=0"
+for /L %%i in (1,1,30) do (
+  netstat -ano | findstr ":8799 " | findstr LISTENING >nul 2>nul
+  if not errorlevel 1 (
+    set "READY=1"
+    goto :READY_CHECK_DONE
+  )
+  echo   正在等待服务就绪... %%i/30 秒
+  timeout /t 1 >nul
+)
+:READY_CHECK_DONE
+
+if "!READY!"=="0" (
+  echo.
+  echo   [服务启动超时] 30 秒内 8799 端口未就绪。
+  echo   可能原因：安全软件拦截、首次启动较慢或端口被占用。
+  if exist "%SERVER_LOG%" (
+    echo   --- 服务日志 ---
+    type "%SERVER_LOG%"
+  )
+  echo   请截图本窗口反馈，勿直接关闭。
+  echo.
+  pause
+  exit /b 1
+)
+
+start "" "http://127.0.0.1:8799/"
 echo.
-echo   已启动，浏览器正在打开页面。
+echo   服务已就绪，浏览器正在打开页面。
 echo   页面每 15 秒自动刷新余额与消耗。
 echo.
 echo   关闭方法：关掉那个最小化运行的"积分账本服务"窗口即可。
 echo   下次使用：再次双击本文件（会跳过采集，直接用已有账本）。
 echo.
-timeout /t 8 >nul
+timeout /t 5 >nul
 exit /b 0
 
 :COLLECT_FAIL
