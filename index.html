@@ -93,7 +93,7 @@
   .seal span{font-size:24px;line-height:1;letter-spacing:2px}
   .brand h1{font-family:var(--font-display);font-size:26px;font-weight:600;letter-spacing:.5px}
   .brand .en{font-family:var(--font-mono);font-size:10px;letter-spacing:3.2px;color:var(--ink-3);text-transform:uppercase;margin-top:2px}
-  .mast-right{display:flex;align-items:center;gap:16px}
+  .mast-right{display:flex;align-items:center;gap:16px;flex-wrap:wrap;justify-content:flex-end}
   .stamp{font-family:var(--font-mono);font-size:11px;letter-spacing:1.5px;color:var(--ink-2);border:1px solid var(--rule-2);padding:7px 12px;border-radius:2px;background:var(--paper)}
   .user-chip{display:flex;align-items:center;gap:9px;min-width:0}
   .user-av{width:30px;height:30px;flex:none;border-radius:50%;object-fit:cover;border:1px solid var(--rule-2);background:var(--brand-tint)}
@@ -107,6 +107,22 @@
   .theme-btn:hover{color:var(--brand);border-color:var(--brand)}
   .theme-btn:focus-visible,.nav-btn:focus-visible,.cell:focus-visible{outline:2px solid var(--brand);outline-offset:2px}
   .theme-btn svg{width:17px;height:17px}
+
+  /* 风格切换器（纸本 / Apple） */
+  .style-switch{
+    display:inline-flex;align-items:center;gap:2px;height:38px;padding:3px;flex:none;
+    border:1px solid var(--rule-2);border-radius:980px;background:var(--paper);
+  }
+  .style-opt{
+    height:30px;padding:0 12px;border:none;border-radius:980px;background:transparent;
+    font-family:var(--font-sans);font-size:12px;font-weight:600;letter-spacing:.3px;
+    color:var(--ink-2);cursor:pointer;white-space:nowrap;
+    transition:background .2s,color .2s,box-shadow .2s;
+  }
+  .style-opt:hover{color:var(--ink)}
+  .style-opt[aria-pressed="true"]{background:var(--brand);color:var(--sheet);box-shadow:0 1px 3px rgba(0,0,0,.12)}
+  .style-opt:focus-visible{outline:2px solid var(--brand);outline-offset:2px}
+  .net:empty{display:none}
 
   /* 顶部：余额 + 汇总 */
   .top{display:grid;grid-template-columns:1.15fr .85fr;gap:0;border-bottom:1px solid var(--rule)}
@@ -312,6 +328,274 @@
   @media(prefers-reduced-motion:reduce){
     *{animation:none!important;transition:none!important}
   }
+
+  /* =====================================================================
+     风格：Apple 官网（html[data-style="apple"]）
+     设计语言：SF / 苹方无衬线、纯白与 #f5f5f7 交替、大留白、圆角卡片、
+               毛玻璃吸顶栏、胶囊按钮、#0071e3 强调色、发丝级分隔线
+     ===================================================================== */
+  html[data-style="apple"]{
+    --paper:#f5f5f7;
+    --paper-2:#e8e8ed;
+    --sheet:#ffffff;
+    --ink:#1d1d1f;
+    --ink-2:#6e6e73;
+    --ink-3:#86868b;
+    --rule:#e8e8ed;
+    --rule-2:#d2d2d7;
+    --brand:#0071e3;
+    --brand-tint:#e8f2ff;
+    --seal:#0071e3;
+    --seal-tint:#e8f2ff;
+    --gain:#1a8a3c;
+    --gain-tint:#e7f6ec;
+    --lose:#d70015;
+    --lose-tint:#fdecec;
+    --due:#b25000;
+    --due-tint:#fff1e0;
+    --expired:#86868b;
+    --expired-tint:#f0f0f3;
+    --shadow:0 2px 10px rgba(0,0,0,.03),0 18px 40px -24px rgba(0,0,0,.18);
+    --font-display:-apple-system,BlinkMacSystemFont,"SF Pro Display","SF Pro Text","Helvetica Neue","Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;
+    --font-sans:-apple-system,BlinkMacSystemFont,"SF Pro Text","Helvetica Neue","Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;
+    --font-mono:-apple-system,BlinkMacSystemFont,"SF Mono","SF Pro Text","Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;
+  }
+  html[data-style="apple"][data-theme="dark"]{
+    --paper:#000000;
+    --paper-2:#1d1d1f;
+    --sheet:#1d1d1f;
+    --ink:#f5f5f7;
+    --ink-2:#a1a1a6;
+    --ink-3:#86868b;
+    --rule:#2c2c2e;
+    --rule-2:#3a3a3c;
+    --brand:#2997ff;
+    --brand-tint:#0f2740;
+    --seal:#2997ff;
+    --seal-tint:#0f2740;
+    --gain:#30d158;
+    --gain-tint:#102e19;
+    --lose:#ff453a;
+    --lose-tint:#3a1513;
+    --due:#ff9f0a;
+    --due-tint:#3a2a0e;
+    --expired:#98989d;
+    --expired-tint:#2c2c2e;
+    --shadow:0 20px 60px -24px rgba(0,0,0,.85);
+  }
+
+  /* 骨架 */
+  html[data-style="apple"] body{
+    background-image:none;padding:44px 24px 72px;
+    -webkit-font-smoothing:antialiased;font-variant-numeric:tabular-nums;
+  }
+  html[data-style="apple"] .sheet{
+    max-width:1120px;border:none;border-radius:28px;overflow:visible;box-shadow:var(--shadow);
+  }
+  html[data-style="apple"] .sheet::before{display:none}
+  html[data-style="apple"] .inner{padding:0 48px 30px}
+
+  /* 毛玻璃吸顶页眉 */
+  html[data-style="apple"] .masthead{
+    position:sticky;top:0;z-index:20;margin:0 -48px;padding:18px 48px 16px;
+    border-bottom:1px solid var(--rule);border-radius:28px 28px 0 0;
+    background:rgba(255,255,255,.78);
+    -webkit-backdrop-filter:saturate(180%) blur(20px);backdrop-filter:saturate(180%) blur(20px);
+  }
+  html[data-style="apple"][data-theme="dark"] .masthead{background:rgba(29,29,31,.78)}
+  html[data-style="apple"] .brand{gap:14px}
+  html[data-style="apple"] .seal{
+    width:44px;height:44px;border:none;border-radius:13px;background:#1d1d1f;color:#fff;
+    transform:none;font-family:var(--font-sans);font-weight:700;
+  }
+  html[data-style="apple"] .seal::after{display:none}
+  html[data-style="apple"] .seal span{font-size:20px;letter-spacing:0}
+  html[data-style="apple"][data-theme="dark"] .seal{background:#f5f5f7;color:#000}
+  html[data-style="apple"] .brand h1{
+    font-family:var(--font-sans);font-size:23px;font-weight:700;letter-spacing:-.02em;
+  }
+  html[data-style="apple"] .brand .en{
+    font-family:var(--font-sans);font-size:12px;letter-spacing:.06em;text-transform:none;
+  }
+  html[data-style="apple"] .mast-right{gap:12px}
+  html[data-style="apple"] .stamp{
+    font-family:var(--font-sans);font-size:12px;letter-spacing:0;
+    border:none;background:transparent;padding:0;color:var(--ink-3);
+  }
+  html[data-style="apple"] .theme-btn{
+    width:36px;height:36px;border:none;background:var(--paper);color:var(--ink-2);
+  }
+  html[data-style="apple"] .theme-btn:hover{background:var(--paper-2);color:var(--ink)}
+  html[data-style="apple"] .guide-btn{
+    height:36px;padding:0 16px;border:none;border-radius:980px;background:#0071e3;color:#fff;
+    font-size:13px;font-weight:500;letter-spacing:0;
+  }
+  html[data-style="apple"] .guide-btn:hover{background:#0077ed;color:#fff}
+  html[data-style="apple"] .guide-btn .q{font-family:var(--font-sans);font-size:13px;font-weight:600}
+  html[data-style="apple"] .style-switch{height:36px;border-color:transparent;background:var(--paper-2)}
+  html[data-style="apple"] .style-opt{letter-spacing:0;color:var(--ink-2)}
+  html[data-style="apple"] .style-opt[aria-pressed="true"]{
+    background:var(--sheet);color:var(--ink);
+    box-shadow:0 1px 4px rgba(0,0,0,.16),0 0 0 .5px rgba(0,0,0,.04);
+  }
+  html[data-style="apple"][data-theme="dark"] .style-switch{background:#2c2c2e}
+  html[data-style="apple"][data-theme="dark"] .style-opt[aria-pressed="true"]{background:#636366;color:#fff}
+
+  /* 余额 + 汇总 */
+  html[data-style="apple"] .top{border-bottom:1px solid var(--rule)}
+  html[data-style="apple"] .balance{padding:44px 40px 38px 0;border-right:1px solid var(--rule)}
+  html[data-style="apple"] .balance .label{
+    font-size:13px;letter-spacing:0;font-weight:600;color:var(--ink-3);
+  }
+  html[data-style="apple"] .balance .amount{
+    font-family:var(--font-sans);font-size:clamp(56px,7.4vw,92px);font-weight:700;
+    letter-spacing:-.045em;line-height:1;margin:10px 0 4px;color:var(--ink);
+  }
+  html[data-style="apple"] .balance .amount .unit{letter-spacing:0;font-weight:600}
+  html[data-style="apple"] .balance .meta{margin-top:20px;gap:12px}
+  html[data-style="apple"] .net{
+    font-family:var(--font-sans);font-size:12px;font-weight:600;letter-spacing:0;
+    border-radius:980px;padding:4px 10px;
+  }
+  html[data-style="apple"] .bal-note{font-size:12px;color:var(--ink-3)}
+  html[data-style="apple"] .rule-deco{display:none}
+  html[data-style="apple"] .summary{padding:28px 0 28px 40px}
+  html[data-style="apple"] .srow{border-bottom:1px solid var(--rule);padding:11px 0}
+  html[data-style="apple"] .srow .k{font-size:13px;color:var(--ink-2)}
+  html[data-style="apple"] .srow .v{
+    font-family:var(--font-sans);font-size:26px;font-weight:700;letter-spacing:-.03em;
+  }
+
+  /* 日历 */
+  html[data-style="apple"] .cal{padding-top:32px}
+  html[data-style="apple"] .cal-head h2{
+    font-family:var(--font-sans);font-size:24px;font-weight:700;letter-spacing:-.02em;
+  }
+  html[data-style="apple"] .cal-head h2 .month{font-family:var(--font-sans);letter-spacing:.08em;font-weight:600}
+  html[data-style="apple"] .nav-btn{
+    width:34px;height:34px;border:none;border-radius:50%;background:var(--paper);color:var(--ink);
+  }
+  html[data-style="apple"] .nav-btn:hover{background:var(--brand);color:#fff}
+  html[data-style="apple"] .nav .today{
+    height:34px;padding:0 14px;width:auto;border-radius:980px;font-size:12px;font-weight:500;
+  }
+  html[data-style="apple"] .detail{
+    margin:20px 0 24px;border:none;border-radius:18px;background:var(--paper);padding:20px 26px;
+  }
+  html[data-style="apple"] .detail .when{
+    font-family:var(--font-sans);font-size:18px;font-weight:600;letter-spacing:-.01em;
+  }
+  html[data-style="apple"] .ditem .v{font-family:var(--font-sans);font-weight:600;letter-spacing:-.02em}
+  html[data-style="apple"] .dnet .v{font-family:var(--font-sans);font-weight:700;letter-spacing:-.02em}
+  html[data-style="apple"] .week{border-bottom:1px solid var(--rule)}
+  html[data-style="apple"] .week div{
+    padding:13px 0;font-size:12px;letter-spacing:0;font-weight:600;color:var(--ink-3);
+  }
+  html[data-style="apple"] .week div.we{color:var(--ink-3)}
+  html[data-style="apple"] .cell{
+    min-width:0;min-height:114px;padding:10px 12px;border-right:1px solid var(--rule);border-bottom:1px solid var(--rule);
+  }
+  html[data-style="apple"] .cell:hover{background:var(--paper)}
+  html[data-style="apple"] .cell.selected{background:var(--brand-tint);box-shadow:inset 0 0 0 2px var(--brand)}
+  html[data-style="apple"] .cell.today .dnum{background:var(--brand);color:#fff}
+  html[data-style="apple"] .dnum{font-family:var(--font-sans);font-size:15px;font-weight:600}
+  html[data-style="apple"] .cell .vals{font-family:var(--font-sans);font-size:13px;font-variant-numeric:tabular-nums}
+  html[data-style="apple"] .grid{grid-template-columns:repeat(7,minmax(0,1fr))}
+  html[data-style="apple"] .cell .vals span{white-space:normal;overflow-wrap:anywhere}
+  html[data-style="apple"] .cell.today::after{display:none}
+  html[data-style="apple"] .legend{gap:18px}
+  html[data-style="apple"] .legend span{font-size:12px;color:var(--ink-2)}
+  html[data-style="apple"] .legend i{height:3px;border-radius:999px}
+
+  /* 消耗明细：灰色圆角区块 + 白色圆角卡片 */
+  html[data-style="apple"] .usage{
+    margin:36px -28px 0;padding:32px 28px 30px;border-top:none;border-radius:24px;background:var(--paper);
+  }
+  html[data-style="apple"] .usage-head h2{
+    font-family:var(--font-sans);font-size:24px;font-weight:700;letter-spacing:-.02em;
+  }
+  html[data-style="apple"] .usage-head .u-total{
+    font-family:var(--font-sans);font-size:26px;font-weight:700;letter-spacing:-.02em;
+  }
+  html[data-style="apple"] .u-cols{gap:14px}
+  html[data-style="apple"] .u-panel{border:none;border-radius:18px;background:var(--sheet);padding:16px 18px}
+  html[data-style="apple"] .u-panel h3{font-size:12px;letter-spacing:0;font-weight:600;color:var(--ink-3)}
+  html[data-style="apple"] .u-row{border-bottom:1px solid var(--rule);padding:8px 0}
+  html[data-style="apple"] .u-row .bar{height:4px;border-radius:999px;background:var(--rule)}
+  html[data-style="apple"] .u-row .val{font-family:var(--font-sans);font-weight:600;font-variant-numeric:tabular-nums}
+  html[data-style="apple"] .u-row .cnt{font-family:var(--font-sans);font-size:11px}
+  html[data-style="apple"] .u-list{
+    margin-top:14px;border:none;border-radius:18px;background:var(--sheet);max-height:284px;
+  }
+  html[data-style="apple"] .u-item{border-bottom:1px solid var(--rule);padding:11px 16px}
+  html[data-style="apple"] .u-item .t{font-family:var(--font-sans);font-variant-numeric:tabular-nums;font-size:11px}
+  html[data-style="apple"] .u-item .purpose{
+    font-size:11px;border:none;border-radius:980px;background:var(--paper);padding:2px 8px;color:var(--ink-2);
+  }
+  html[data-style="apple"] .u-item .c{font-family:var(--font-sans);font-variant-numeric:tabular-nums}
+
+  /* 页脚 */
+  html[data-style="apple"] .foot{
+    margin-top:28px;padding:18px 4px 0;border-top:1px solid var(--rule);
+    font-family:var(--font-sans);font-size:11px;letter-spacing:0;
+  }
+
+  /* 如何获取积分 · 侧边抽屉 */
+  html[data-style="apple"] .guide-mask{
+    background:rgba(0,0,0,.28);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);
+  }
+  html[data-style="apple"] .guide-panel{
+    background:var(--paper);border-left:none;box-shadow:-24px 0 60px rgba(0,0,0,.14);
+  }
+  html[data-style="apple"] .guide-head{
+    padding:24px 28px 18px;border-top:none;border-bottom:1px solid var(--rule);
+  }
+  html[data-style="apple"] .guide-head h2{
+    font-family:var(--font-sans);font-size:22px;font-weight:700;letter-spacing:-.02em;
+  }
+  html[data-style="apple"] .guide-head .en{font-family:var(--font-sans);letter-spacing:.08em;text-transform:none}
+  html[data-style="apple"] .guide-close{
+    width:32px;height:32px;border:none;border-radius:50%;background:var(--sheet);color:var(--ink-2);
+  }
+  html[data-style="apple"] .guide-close:hover{background:var(--brand);color:#fff}
+  html[data-style="apple"] .guide-body{padding:22px 28px 34px}
+  html[data-style="apple"] .guide-note{
+    font-size:12px;border:none;border-radius:12px;background:var(--sheet);padding:12px 14px;color:var(--ink-2);
+  }
+  html[data-style="apple"] .gcard{border:none;border-radius:16px;background:var(--sheet)}
+  html[data-style="apple"] .gcard[open]{
+    background:var(--sheet);box-shadow:0 0 0 1px var(--rule-2),0 12px 30px -14px rgba(0,0,0,.22);
+  }
+  html[data-style="apple"] .gcard summary{padding:15px 16px}
+  html[data-style="apple"] .gcard-name{font-family:var(--font-sans);font-size:15px;font-weight:600;letter-spacing:-.01em}
+  html[data-style="apple"] .gcard-amt{font-family:var(--font-sans);font-size:17px;font-weight:700;letter-spacing:-.02em}
+  html[data-style="apple"] .gcard-hint{margin-top:4px}
+  html[data-style="apple"] .gcard-plus{right:14px;top:16px}
+  html[data-style="apple"] .gcard-detail{border-top:1px solid var(--rule);padding:14px 16px 16px;background:transparent}
+  html[data-style="apple"] .gpit{margin-top:18px;border:none;border-radius:16px;background:var(--sheet)}
+  html[data-style="apple"] .gpit summary{padding:14px 16px}
+  html[data-style="apple"] .gpit ul{padding:2px 18px 16px 32px;color:var(--ink-2)}
+
+  /* 响应式 */
+  @media(max-width:820px){
+    html[data-style="apple"] body{padding:28px 16px 56px}
+    html[data-style="apple"] .masthead{position:static;margin:0 -28px;padding:18px 28px 16px}
+    html[data-style="apple"] .inner{padding:0 28px 26px}
+    html[data-style="apple"] .balance{padding:34px 0 28px;border-right:none;border-bottom:1px solid var(--rule)}
+    html[data-style="apple"] .summary{padding:24px 0 4px}
+    html[data-style="apple"] .usage{margin-left:-12px;margin-right:-12px;padding:26px 12px}
+  }
+  @media(max-width:560px){
+    html[data-style="apple"] body{padding:12px 10px 40px}
+    html[data-style="apple"] .sheet{border-radius:22px}
+    html[data-style="apple"] .masthead{margin:0 -16px;padding:14px 16px 12px;border-radius:22px 22px 0 0}
+    html[data-style="apple"] .inner{padding:0 16px 20px}
+    html[data-style="apple"] .cell{min-height:86px;padding:6px 3px}
+    html[data-style="apple"] .cell .vals{font-size:10px;gap:2px;line-height:1.15}
+    html[data-style="apple"] .dnum{font-size:13px;width:20px;height:20px}
+    html[data-style="apple"] .usage{margin:26px -8px 0;padding:22px 8px}
+    html[data-style="apple"] .guide-head,html[data-style="apple"] .guide-body{padding-left:18px;padding-right:18px}
+  }
 </style>
 </head>
 <body>
@@ -332,6 +616,10 @@
         <span class="user-name" id="userName"></span>
       </div>
       <span class="stamp">截至 2026.12.11</span>
+      <div class="style-switch" role="group" aria-label="页面风格">
+        <button type="button" class="style-opt" data-style="paper" aria-pressed="true">纸本</button>
+        <button type="button" class="style-opt" data-style="apple" aria-pressed="false">Apple</button>
+      </div>
       <button class="guide-btn" id="guideBtn" aria-haspopup="dialog" aria-controls="guidePanel" aria-expanded="false"><span class="q" aria-hidden="true">?</span>如何获取积分</button>
       <button class="theme-btn" id="themeBtn" aria-label="切换深色模式">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M20 14.5A8.5 8.5 0 019.5 4a8.5 8.5 0 108.5 10.5z" stroke-linejoin="round"/></svg>
@@ -595,6 +883,17 @@
     else{root.dataset.theme='dark';themeBtn.setAttribute('aria-label','切换浅色模式')}
     try{localStorage.setItem('ledger-theme',dark?'light':'dark')}catch(e){}
   };
+
+  // 页面风格切换：纸本（默认）/ Apple 官网，持久化到 localStorage
+  const styleBtns=[...document.querySelectorAll('.style-opt')];
+  function applyStyle(name){
+    if(name==='apple') root.dataset.style='apple'; else delete root.dataset.style;
+    const active=name==='apple'?'apple':'paper';
+    styleBtns.forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.style===active)));
+    try{localStorage.setItem('ledger-style',active)}catch(e){}
+  }
+  styleBtns.forEach(b=>b.addEventListener('click',()=>applyStyle(b.dataset.style)));
+  try{ if(localStorage.getItem('ledger-style')==='apple') applyStyle('apple') }catch(e){}
 
   // 汇总数值：全部来自真实账本，缺失显示 —
   function sumDue3(){
