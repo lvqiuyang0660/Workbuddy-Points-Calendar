@@ -2,6 +2,10 @@
 
 个人 WorkBuddy 积分收支看板：实时余额、每日收支日历、到期追踪与逐笔消耗明细。数据只来自本机账号，不上传、不混用他人账号。
 
+<p align="center">
+  <a href="docs/preview-apple.png"><img src="docs/preview-apple.png" width="680" alt="WorkBuddy 积分账本 · Apple 风格预览"></a>
+</p>
+
 ## 快速开始
 
 **只需登录 WorkBuddy 桌面客户端**（保持运行，账本靠它读取本机数据）。
