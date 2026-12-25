@@ -25,7 +25,7 @@
 const fs = require('fs');
 const path = require('path');
 const { WbipcClient, loadEndpoint } = require('./wbipc');
-const { num, dayOf, accountKey, dedupeAccounts, aggregateExpired } = require('./expired-core');
+const { num, dayOf, accountKey, dedupeAccounts, aggregateExpired, expiringPackages } = require('./expired-core');
 
 const DIR = __dirname;
 const LEDGER = path.join(DIR, 'ledger.json');
@@ -71,6 +71,7 @@ function emptyLedger() {
     expirations: {},     // 手工登记到期（兼容旧数据）
     totalExpiredBase: 0, // 手工登记累计过期基数
     accountSnapshot: null,
+    activePackages: [],  // 有效账户逐笔明细（未到期且仍有剩余），供即将过期明细离线展示
   };
 }
 function loadLedger() {
@@ -109,6 +110,7 @@ function saveLedger(ledger) {
     expirations: ledger.expirations,
     totalExpiredBase: ledger.totalExpiredBase || 0,
     accountSnapshot: ledger.accountSnapshot,
+    activePackages: ledger.activePackages || [],
   };
   fs.writeFileSync(LEDGER, JSON.stringify(ordered, null, 2) + '\n', 'utf8');
   const payload = {
@@ -125,6 +127,7 @@ function saveLedger(ledger) {
     expirations: ordered.expirations,
     totalExpiredBase: ordered.totalExpiredBase,
     accountSnapshot: ordered.accountSnapshot,
+    activePackages: ordered.activePackages,
   };
   fs.writeFileSync(DATAJS, 'window.LEDGER_DATA=' + JSON.stringify(payload) + ';\n', 'utf8');
 }
@@ -293,6 +296,7 @@ function applyBackfill(ledger, accounts) {
     totalUsed: Math.round(totalUsed * 100) / 100,
     totalRemain: Math.round(totalRemain * 100) / 100,
   };
+  ledger.activePackages = expiringPackages(accounts, today);
   return { gains, exp, activeExpiredTotal: Math.round(activeExpiredTotal * 100) / 100, totalSize, totalUsed };
 }
 

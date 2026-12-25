@@ -259,7 +259,83 @@
     .dnet{margin-left:0;text-align:left}
     .u-cols{grid-template-columns:1fr}
     .u-item .proj{display:none}
+    .exp-inline{padding:14px 18px 18px}
+    .exp-body{grid-template-columns:1fr}
   }
+  /* 即将过期明细入口 + 就地展开面板 */
+  .srow-link{
+    width:100%;background:none;border:none;border-bottom:1px dashed var(--rule);
+    font:inherit;color:inherit;text-align:left;cursor:pointer;
+    transition:background .16s;
+  }
+  .srow-link:hover{background:var(--paper)}
+  .srow-link:focus-visible,.ditem-link:focus-visible{outline:2px solid var(--brand);outline-offset:2px}
+  .srow-link .v{
+    display:inline-flex;align-items:center;gap:6px;padding:2px 10px 2px 12px;
+    border-radius:980px;background:var(--due-tint);color:var(--due);
+    border:1px solid transparent;transition:border-color .16s,background .16s;
+  }
+  .srow-link .chev{font-family:var(--font-sans);font-size:15px;font-weight:400;line-height:1;font-style:normal;opacity:.75;transition:transform .16s}
+  .srow-link:hover .v,.srow-link[aria-expanded="true"] .v{border-color:var(--due)}
+  .srow-link[aria-expanded="true"] .chev{transform:rotate(90deg)}
+  .ditem-link{
+    background:none;border:none;padding:0;font:inherit;color:inherit;text-align:left;
+    cursor:pointer;display:block;position:relative;
+  }
+  .ditem-link .k,.ditem-link .v{display:block}
+  .ditem-link .v{display:inline-flex;align-items:baseline;gap:5px}
+  .ditem-link .v>span:first-child{
+    text-decoration:underline dotted var(--due);text-underline-offset:5px;text-decoration-thickness:1px;
+  }
+  .ditem-link .chev{font-family:var(--font-sans);font-size:15px;font-weight:400;color:var(--due);font-style:normal;opacity:.8}
+  .ditem-link:not(:disabled):hover .v>span:first-child{text-decoration-style:solid}
+  .ditem-link:disabled{cursor:default}
+  .ditem-link:disabled .v{color:var(--ink-3)!important}
+  .ditem-link:disabled .v>span:first-child{text-decoration:none}
+  .ditem-link:disabled .chev{display:none}
+
+  .exp-inline{display:none;border-bottom:1px solid var(--rule-2);background:var(--paper);padding:18px 40px 22px}
+  .exp-inline.open{display:block;animation:expIn .2s ease both}
+  @keyframes expIn{from{opacity:0;transform:translateY(-5px)}to{opacity:1;transform:none}}
+  .exp-bar{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:14px}
+  .exp-total{display:flex;align-items:baseline;gap:8px}
+  .exp-total .num{font-family:var(--font-display);font-size:26px;font-weight:600;color:var(--due)}
+  .exp-total small{font-size:11px;color:var(--ink-3)}
+  .exp-total small:empty{display:none}
+  .exp-actions{display:flex;align-items:center;gap:10px}
+  .exp-tabs{display:inline-flex;gap:2px;padding:3px;border:1px solid var(--rule-2);border-radius:2px;background:var(--sheet)}
+  .exp-tab{
+    border:none;background:transparent;color:var(--ink-2);font:inherit;font-size:12px;
+    padding:5px 11px;border-radius:2px;cursor:pointer;white-space:nowrap;
+  }
+  .exp-tab[aria-pressed="true"]{background:var(--brand);color:var(--sheet)}
+  .exp-tab:focus-visible{outline:2px solid var(--brand);outline-offset:1px}
+  .exp-close{width:28px;height:28px;font-size:13px}
+  .exp-body{display:grid;grid-template-columns:repeat(auto-fill,minmax(258px,1fr));gap:12px;align-items:start}
+  .exp-group{border:1px solid var(--rule);border-left:3px solid var(--rule-2);background:var(--sheet);min-width:0}
+  .exp-group.soon{border-left-color:var(--due)}
+  .exp-group.urgent{border-left-color:var(--due);background:var(--due-tint)}
+  .exp-ghead{
+    display:flex;align-items:center;justify-content:space-between;gap:8px;
+    padding:9px 12px;background:var(--paper);border-bottom:1px solid var(--rule);
+  }
+  .exp-group.urgent .exp-ghead{background:transparent}
+  .exp-day{display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:600;color:var(--ink);white-space:nowrap}
+  .exp-mark{width:8px;height:8px;border-radius:50%;background:var(--expired);flex:none}
+  .exp-group.soon .exp-mark{background:var(--due);opacity:.65}
+  .exp-group.urgent .exp-mark{background:var(--due)}
+  .exp-day small{font-size:11px;font-weight:400;color:var(--ink-3)}
+  .exp-gsum{font-family:var(--font-display);font-size:17px;font-weight:600;color:var(--due);white-space:nowrap}
+  .exp-row{padding:8px 12px;border-bottom:1px dashed var(--rule)}
+  .exp-row:last-child{border-bottom:none}
+  .exp-r1,.exp-r2{display:flex;align-items:baseline;justify-content:space-between;gap:10px}
+  .exp-src{font-size:13px;color:var(--ink);font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .exp-time{font-family:var(--font-mono);font-size:11px;color:var(--ink-3);flex:none}
+  .exp-r2{margin-top:3px}
+  .exp-remain{font-family:var(--font-display);font-size:19px;font-weight:600;color:var(--ink)}
+  .exp-sub{font-family:var(--font-mono);font-size:11px;color:var(--ink-3);flex:none}
+  .exp-empty{font-size:12px;color:var(--ink-3);text-align:center;padding:22px 0;grid-column:1/-1}
+
   /* 获取积分附页 */
   .guide-btn{
     height:38px;padding:0 14px;border:1px solid var(--rule-2);background:var(--sheet);
@@ -576,6 +652,34 @@
   html[data-style="apple"] .gpit summary{padding:14px 16px}
   html[data-style="apple"] .gpit ul{padding:2px 18px 16px 32px;color:var(--ink-2)}
 
+  /* 即将过期明细 · Apple */
+  html[data-style="apple"] .srow-link{
+    border-bottom:1px solid var(--rule);border-radius:12px;padding:10px 12px;margin:0 -12px;
+  }
+  html[data-style="apple"] .srow-link .v{font-family:var(--font-sans);font-size:22px;font-weight:700;letter-spacing:-.02em;padding:3px 11px 3px 14px}
+  html[data-style="apple"] .srow-link:hover{background:var(--paper)}
+  html[data-style="apple"] .detail .ditem-link:not(:disabled):hover .v>span:first-child{color:var(--due)}
+  html[data-style="apple"] .exp-inline{padding:16px 28px 20px}
+  html[data-style="apple"] .exp-total .num{font-family:var(--font-sans);font-weight:700;letter-spacing:-.03em;color:var(--due)}
+  html[data-style="apple"] .exp-tabs{border:none;border-radius:980px;background:var(--paper-2);padding:3px}
+  html[data-style="apple"] .exp-tab{border-radius:980px;font-size:12px;font-weight:500}
+  html[data-style="apple"] .exp-tab[aria-pressed="true"]{background:var(--sheet);color:var(--ink);box-shadow:0 1px 4px rgba(0,0,0,.12)}
+  html[data-style="apple"][data-theme="dark"] .exp-tab[aria-pressed="true"]{background:#636366;color:#fff}
+  html[data-style="apple"] .exp-close{border-radius:50%}
+  html[data-style="apple"] .exp-group{border:1px solid var(--rule);border-left-width:3px;border-radius:14px;overflow:hidden}
+  html[data-style="apple"] .exp-group.soon,html[data-style="apple"] .exp-group.urgent{border-color:var(--due)}
+  html[data-style="apple"] .exp-ghead{background:var(--paper);border-bottom:1px solid var(--rule);padding:10px 14px}
+  html[data-style="apple"] .exp-group.urgent .exp-ghead{background:transparent}
+  html[data-style="apple"] .exp-day,html[data-style="apple"] .exp-gsum,
+  html[data-style="apple"] .exp-src,html[data-style="apple"] .exp-remain,
+  html[data-style="apple"] .exp-time,html[data-style="apple"] .exp-sub{font-family:var(--font-sans)}
+  html[data-style="apple"] .exp-day{font-size:13px;font-weight:600}
+  html[data-style="apple"] .exp-gsum{font-weight:700;letter-spacing:-.02em;font-size:16px}
+  html[data-style="apple"] .exp-row{padding:9px 14px;border-bottom:1px solid var(--rule)}
+  html[data-style="apple"] .exp-src{font-size:13px}
+  html[data-style="apple"] .exp-remain{font-size:18px;font-weight:700;letter-spacing:-.02em}
+  html[data-style="apple"] .exp-sub{color:var(--ink-2)}
+
   /* 响应式 */
   @media(max-width:820px){
     html[data-style="apple"] body{padding:28px 16px 56px}
@@ -595,6 +699,7 @@
     html[data-style="apple"] .dnum{font-size:13px;width:20px;height:20px}
     html[data-style="apple"] .usage{margin:26px -8px 0;padding:22px 8px}
     html[data-style="apple"] .guide-head,html[data-style="apple"] .guide-body{padding-left:18px;padding-right:18px}
+    html[data-style="apple"] .exp-inline{padding-left:18px;padding-right:18px}
   }
 </style>
 </head>
@@ -646,15 +751,30 @@
         <span class="k"><i class="bullet b-lose"></i>今日消耗</span>
         <span class="v v-lose num">−<span id="loseVal">56</span></span>
       </div>
-      <div class="srow">
+      <button type="button" class="srow srow-link" id="dueBtn" aria-expanded="false" aria-controls="expPanel">
         <span class="k"><i class="bullet b-due"></i>近 3 日即将过期</span>
-        <span class="v v-due num"><span id="dueVal">106</span></span>
-      </div>
+        <span class="v v-due num"><span id="dueVal">106</span><i class="chev" aria-hidden="true">›</i></span>
+      </button>
       <div class="srow">
         <span class="k"><i class="bullet b-expired"></i>累计过期积分</span>
         <span class="v v-expired num"><span id="expiredVal">2,340</span></span>
       </div>
     </div>
+  </section>
+
+  <section class="exp-inline" id="expPanel" aria-label="即将过期明细" aria-live="polite">
+    <div class="exp-bar">
+      <div class="exp-total"><span class="num" id="expTotal">—</span><small id="expRangeLabel"></small></div>
+      <div class="exp-actions">
+        <div class="exp-tabs" role="group" aria-label="到期范围">
+          <button type="button" class="exp-tab" data-range="day" aria-pressed="false">当日</button>
+          <button type="button" class="exp-tab" data-range="3" aria-pressed="true">近 3 日</button>
+          <button type="button" class="exp-tab" data-range="all" aria-pressed="false">全部</button>
+        </div>
+        <button class="guide-close exp-close" id="expClose" aria-label="收起明细">✕</button>
+      </div>
+    </div>
+    <div class="exp-body" id="expBody"></div>
   </section>
 
   <section class="cal">
@@ -671,7 +791,7 @@
       <div class="ditems">
         <div class="ditem"><div class="k">新增</div><div class="v g num" id="dEarn"></div></div>
         <div class="ditem"><div class="k">消耗</div><div class="v l num" id="dSpend"></div></div>
-        <div class="ditem"><div class="k" id="dExpireLabel">即将到期</div><div class="v e num" id="dExpire"></div></div>
+        <button type="button" class="ditem ditem-link" id="dExpireBtn" aria-expanded="false" aria-controls="expPanel"><span class="k" id="dExpireLabel">将过期</span><span class="v e num"><span id="dExpire"></span><i class="chev" aria-hidden="true">›</i></span></button>
       </div>
       <div class="dnet"><div class="k">当日净变化</div><div class="v num" id="dNet"></div></div>
     </section>
@@ -742,7 +862,9 @@
     for(const s of (LD.snapshots||[])) snapMap[s.date] = s;
     add(gainMap, LD.gains);                 // 有效期内账户的到账日
     add(gainMap, LD.expiredGains);          // 已过期明细的到账日（官方历史）
-    add(activeExpMap, LD.expireSchedule);   // 有效期内账户：将到期且仍有剩余
+    if(Array.isArray(LD.activePackages) && LD.activePackages.length){
+      for(const p of LD.activePackages) if(p.end && p.remain>0) activeExpMap[p.end]=(activeExpMap[p.end]||0)+Number(p.remain);
+    } else add(activeExpMap, LD.expireSchedule); // 有效期内账户：将到期且仍有剩余
     add(expiredExpMap, LD.expiredSchedule); // 官方已过期明细：历史作废量
     add(manualExpMap, LD.expirations);      // 手工登记
     add(spendMap, LD.spends);               // 逐笔流水：每日消耗（权威）
@@ -750,17 +872,33 @@
   }
   const REAL_TOTAL = LD && LD.total != null ? LD.total : null;
   const REAL_EXPIRED = LD ? (LD.totalExpiredBase||0) : 0;
+  let expPackages = LD && Array.isArray(LD.activePackages) ? LD.activePackages : null;
+  let expRange = '3', expDay = null;
 
-  const TODAY = LD && LD.snapshots && LD.snapshots.length ? (()=>{
+  let TODAY = LD && LD.snapshots && LD.snapshots.length ? (()=>{
     const s = LD.snapshots[LD.snapshots.length-1];
     const [y,m,d]=s.date.split('-').map(Number);return new Date(y,m-1,d)
   })() : new Date();
   let viewY = TODAY.getFullYear(), viewM = TODAY.getMonth();
   let selected = new Date(TODAY);
+  let userNavigated = false;
 
   const key = (y,m,d) => `${y}-${String(m+1).padStart(2,'0')}-${String(d).padStart(2,'0')}`;
+  // 实时服务的当天是权威「今天」；离线快照日仅作初始值，连上实时层后必须同步
+  function syncToday(dateStr){
+    if(!/^\d{4}-\d{2}-\d{2}$/.test(dateStr||'')) return false;
+    const [y,m,d]=dateStr.split('-').map(Number);
+    if(TODAY.getFullYear()===y && TODAY.getMonth()===m-1 && TODAY.getDate()===d) return false;
+    TODAY=new Date(y,m-1,d);
+    todayK=key(y,m-1,d);
+    const stamp=document.querySelector('.stamp');
+    if(stamp) stamp.textContent=`截至 ${y}.${String(m).padStart(2,'0')}.${String(d).padStart(2,'0')}`;
+    if(!userNavigated){ viewY=y; viewM=m-1; selected=new Date(TODAY); }
+    return true;
+  }
   // 整数直接显示，小数保留两位（去尾随 0）
   function fmt(n){ return Number.isInteger(n) ? String(n) : String(Math.round(n*100)/100); }
+  function fmtNum(n){ return Number(n||0).toLocaleString('en-US',{maximumFractionDigits:2}); }
   // 消耗：优先逐笔流水按日聚合（spendMap），无则回退快照 spent
   function spentOf(k,snap){
     const v = spendMap[k]!=null ? spendMap[k] : (snap&&snap.spent!=null?snap.spent:null);
@@ -838,8 +976,12 @@
     const de=document.getElementById('dExpire');
     const dv=v.expiring;
     de.textContent=dv==null?'—':((past&&dv)?`−${fmt(dv)}`:fmt(dv));
-    de.className='v num '+(dv==null?'none':(past?'x':'e'));
+    de.parentElement.className='v num '+(dv==null?'none':(past?'x':'e'));
     document.getElementById('dExpireLabel').textContent=past?'已过期':'将过期';
+    const deBtn=document.getElementById('dExpireBtn');
+    deBtn.disabled=!(dv>0&&!past);
+    if(!deBtn.disabled) deBtn.setAttribute('aria-label',`${m+1}月${d}日将过期 ${fmt(dv)}，查看明细`);
+    else deBtn.removeAttribute('aria-label');
     const el=document.getElementById('dNet');
     if(v.earned!=null&&v.spent!=null){
       const net=v.earned-v.spent;
@@ -851,12 +993,12 @@
   }
 
   function countUp(el, target){
-    if(window.matchMedia('(prefers-reduced-motion: reduce)').matches){el.textContent=target.toLocaleString('en-US');return}
+    if(window.matchMedia('(prefers-reduced-motion: reduce)').matches){el.textContent=target.toLocaleString('en-US',{maximumFractionDigits:2});return}
     const start=performance.now(), dur=900;
     const step=t=>{
       if(el.dataset.live==='1')return; // 实时值已接管，动画让位
       const p=Math.min(1,(t-start)/dur), e=1-Math.pow(1-p,4);
-      el.textContent=Math.round(target*e).toLocaleString('en-US');
+      el.textContent=(Math.round(target*e*100)/100).toLocaleString('en-US',{maximumFractionDigits:2});
       if(p<1)requestAnimationFrame(step);
     };
     requestAnimationFrame(step);
@@ -865,12 +1007,14 @@
   document.getElementById('grid').addEventListener('click',e=>{
     const cell=e.target.closest('.cell');if(!cell)return;
     const [y,m,d]=cell.dataset.k.split('-').map(Number);
+    userNavigated=true;
     selected=new Date(y,m-1,d);render();
     loadUsageForDay(cell.dataset.k);
   });
-  document.getElementById('prevBtn').onclick=()=>{viewM--;if(viewM<0){viewM=11;viewY--}render()};
-  document.getElementById('nextBtn').onclick=()=>{viewM++;if(viewM>11){viewM=0;viewY++}render()};
+  document.getElementById('prevBtn').onclick=()=>{userNavigated=true;viewM--;if(viewM<0){viewM=11;viewY--}render()};
+  document.getElementById('nextBtn').onclick=()=>{userNavigated=true;viewM++;if(viewM>11){viewM=0;viewY++}render()};
   document.getElementById('todayBtn').onclick=()=>{
+    userNavigated=false;
     viewY=TODAY.getFullYear();viewM=TODAY.getMonth();selected=new Date(TODAY);render();
     loadUsageForDay(todayK);
   };
@@ -907,7 +1051,7 @@
     }
     return has?Math.round(s*100)/100:null;
   }
-  const todayK=key(TODAY.getFullYear(),TODAY.getMonth(),TODAY.getDate());
+  let todayK=key(TODAY.getFullYear(),TODAY.getMonth(),TODAY.getDate());
   const todayGain=gainMap[todayK], todaySnap=snapMap[todayK];
   document.getElementById('gainVal').textContent = todayGain!=null?String(Math.round(todayGain)):'—';
   // 今日消耗：逐笔流水按日聚合（权威）
@@ -1039,16 +1183,25 @@
 
   function applyLive(d){
     if(!d||!d.ok) throw new Error(d&&d.error||'实时数据异常');
+    syncToday(d.date);
     // 余额：直接落终值，不走入场动画
     const tv=document.getElementById('totalVal');
     tv.dataset.live='1'; // 锁住入场动画
     tv.textContent=d.total.toLocaleString('en-US',{maximumFractionDigits:2});
     liveTotalApplied=true;
-    document.getElementById('expiredVal').textContent=Number(d.totalExpired||0).toLocaleString('en-US');
+    const ev=document.getElementById('expiredVal');
+    ev.dataset.live='1';
+    ev.textContent=Number(d.totalExpired||0).toLocaleString('en-US',{maximumFractionDigits:2});
     // 四项汇总实时覆盖
     document.getElementById('gainVal').textContent=d.todayEarned!=null?fmt(d.todayEarned):'—';
-    document.getElementById('loseVal').textContent=d.todaySpent!=null?fmt(d.todaySpent):'—';
-    document.getElementById('dueVal').textContent=d.due3!=null?String(d.due3):'—';
+    document.getElementById('dueVal').textContent=d.due3!=null?fmtNum(d.due3):'—';
+    if(Array.isArray(d.activePackages)){
+      expPackages=d.activePackages;
+      for(const k of Object.keys(activeExpMap)) delete activeExpMap[k];
+      for(const p of expPackages) if(p.end&&p.remain>0) activeExpMap[p.end]=(activeExpMap[p.end]||0)+p.remain;
+      for(const k of Object.keys(activeExpMap)) activeExpMap[k]=Math.round(activeExpMap[k]*100)/100;
+      if(document.getElementById('expPanel').classList.contains('open')) renderExpiring();
+    }
     renderAccount(d.account);
     lastLiveDetail=d.usageDetail;
     usageDetailCache[d.date||todayK]=d.usageDetail;
@@ -1067,8 +1220,11 @@
       s.spentMethod='usage-log';
       gainMap[k]=s.earned;
       if(d.todaySpent!=null) spendMap[k]=d.todaySpent;  // 实时消耗同步到日历
-      render();
     }
+    render();
+    // 汇总「今日消耗」与日历详情同源，避免两处数字打架
+    const liveK=d.date||todayK, liveSpent=spentOf(liveK,snapMap[liveK])!=null?spentOf(liveK,snapMap[liveK]):d.todaySpent;
+    document.getElementById('loseVal').textContent=liveSpent!=null?fmt(liveSpent):'—';
     const t=new Date(d.serverTime);
     const hh=String(t.getHours()).padStart(2,'0'),mm=String(t.getMinutes()).padStart(2,'0'),ss=String(t.getSeconds()).padStart(2,'0');
     setLiveStatus(true,hh+':'+mm+':'+ss);
@@ -1137,17 +1293,120 @@
       </div>
     </details>`).join('');
   function openGuide(){
+    closeExpiring(false);
     guidePanel.classList.add('open');guideMask.classList.add('open');
     guideBtn.setAttribute('aria-expanded','true');guideClose.focus();
   }
-  function closeGuide(){
+  function closeGuide(restoreFocus=true){
     guidePanel.classList.remove('open');guideMask.classList.remove('open');
-    guideBtn.setAttribute('aria-expanded','false');guideBtn.focus();
+    guideBtn.setAttribute('aria-expanded','false');
+    if(restoreFocus) guideBtn.focus();
   }
   guideBtn.addEventListener('click',openGuide);
-  guideClose.addEventListener('click',closeGuide);
-  guideMask.addEventListener('click',closeGuide);
-  document.addEventListener('keydown',e=>{if(e.key==='Escape'&&guidePanel.classList.contains('open'))closeGuide()});
+  guideClose.addEventListener('click',()=>closeGuide());
+  guideMask.addEventListener('click',()=>closeGuide());
+
+  // ===== 即将过期明细 · 就地展开，按到期日分批呈现 =====
+  const expPanel=document.getElementById('expPanel');
+  const expClose=document.getElementById('expClose'), expBody=document.getElementById('expBody');
+  const expTotal=document.getElementById('expTotal'), expRangeLabel=document.getElementById('expRangeLabel');
+  const expTabs=[...document.querySelectorAll('.exp-tab')];
+  const dueBtn=document.getElementById('dueBtn'), dExpireBtn=document.getElementById('dExpireBtn');
+  let expTrigger=null, expFetchSeq=0;
+
+  const escExp=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  function dayRelative(k){
+    const dt=new Date(k+'T00:00:00');
+    const diff=Math.round((dt-new Date(TODAY.getFullYear(),TODAY.getMonth(),TODAY.getDate()))/86400000);
+    if(diff===0) return '今天';
+    if(diff===1) return '明天';
+    if(diff===2) return '后天';
+    return ['周日','周一','周二','周三','周四','周五','周六'][dt.getDay()];
+  }
+
+  function renderExpiring(){
+    const limit=new Date(TODAY.getFullYear(),TODAY.getMonth(),TODAY.getDate()+3);
+    const limitK=key(limit.getFullYear(),limit.getMonth(),limit.getDate());
+    const focusDay=expRange==='day' ? (expDay||key(TODAY.getFullYear(),TODAY.getMonth(),TODAY.getDate())) : null;
+    const list=(expPackages||[]).filter(p=>focusDay?p.end===focusDay:(expRange==='all'||p.end<limitK));
+    const groups=new Map();
+    for(const p of list){ if(!groups.has(p.end)) groups.set(p.end,[]); groups.get(p.end).push(p); }
+    const total=Math.round(list.reduce((s,p)=>s+(Number(p.remain)||0),0)*100)/100;
+    expTotal.textContent=fmtNum(total);
+    expRangeLabel.textContent=focusDay?`${Number(focusDay.slice(5,7))} 月 ${Number(focusDay.slice(8,10))} 日`:'';
+    expTabs.forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.range===expRange)));
+    if(!groups.size){ expBody.innerHTML='<div class="exp-empty">暂无即将到期积分</div>'; return; }
+    expBody.innerHTML=[...groups.entries()].map(([day,items])=>{
+      const diff=Math.round((new Date(day+'T00:00:00')-new Date(TODAY.getFullYear(),TODAY.getMonth(),TODAY.getDate()))/86400000);
+      const cls=diff<=1?'urgent':(diff<3?'soon':'');
+      const sum=Math.round(items.reduce((s,p)=>s+(Number(p.remain)||0),0)*100)/100;
+      const sumHead=items.length>1?`<span class="exp-gsum num">${fmtNum(sum)}</span>`:'';
+      return `<section class="exp-group ${cls}" data-day="${day}">`+
+        `<div class="exp-ghead"><span class="exp-day"><i class="exp-mark"></i>${Number(day.slice(5,7))}月${Number(day.slice(8,10))}日<small>${dayRelative(day)} · ${items.length} 笔</small></span>`+
+        `${sumHead}</div>`+
+        items.map(p=>`<div class="exp-row"><div class="exp-r1">`+
+          `<span class="exp-src" title="${escExp(p.name||p.source)}">${escExp(p.source)}</span>`+
+          `<span class="exp-time num" aria-label="到期时间 ${escExp(p.time||'')}">${escExp(p.time||'')}</span></div>`+
+          `<div class="exp-r2"><span class="exp-remain num">${fmtNum(p.remain)}</span>`+
+          `<span class="exp-sub num">已用 ${fmtNum(p.used||0)} / ${fmtNum(p.size||0)}</span></div></div>`).join('')+
+        `</section>`;
+    }).join('');
+  }
+
+  function setExpanded(trigger,on){ if(trigger) trigger.setAttribute('aria-expanded',String(on)); }
+
+  async function openExpiring(range, day, trigger){
+    if(expPanel.classList.contains('open') && expTrigger===trigger){ closeExpiring(); return; }
+    closeGuide(false);
+    if(expTrigger) setExpanded(expTrigger,false);
+    expTrigger=trigger||dueBtn;
+    setExpanded(expTrigger,true);
+    expRange=range||'3';
+    expDay=day||null;
+    expPanel.classList.add('open');
+    renderExpiring();
+    if(expTrigger!==dueBtn){
+      const reduce=window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      const top=expPanel.getBoundingClientRect().top+window.scrollY-16;
+      window.scrollTo({top:Math.max(0,top),behavior:reduce?'auto':'smooth'});
+    }
+    const seq=++expFetchSeq;
+    try{
+      const r=await fetch('http://127.0.0.1:8799/api/expiring',{cache:'no-store'});
+      const j=await r.json();
+      if(seq!==expFetchSeq) return;
+      if(j.ok&&Array.isArray(j.packages)){
+        expPackages=j.packages;
+        for(const k of Object.keys(activeExpMap)) delete activeExpMap[k];
+        for(const p of expPackages) if(p.end&&p.remain>0) activeExpMap[p.end]=(activeExpMap[p.end]||0)+p.remain;
+        for(const k of Object.keys(activeExpMap)) activeExpMap[k]=Math.round(activeExpMap[k]*100)/100;
+        const lim=new Date(TODAY.getFullYear(),TODAY.getMonth(),TODAY.getDate()+3);
+        const limK=key(lim.getFullYear(),lim.getMonth(),lim.getDate());
+        const d3=Math.round(expPackages.filter(p=>p.end<limK).reduce((s,p)=>s+(Number(p.remain)||0),0)*100)/100;
+        document.getElementById('dueVal').textContent=fmtNum(d3);
+        render();
+        if(expPanel.classList.contains('open')) renderExpiring();
+      }
+    }catch(e){}
+  }
+  function closeExpiring(restoreFocus=true){
+    expPanel.classList.remove('open');
+    if(expTrigger) setExpanded(expTrigger,false);
+    if(restoreFocus&&expTrigger) expTrigger.focus({preventScroll:true});
+  }
+  dueBtn.addEventListener('click',()=>openExpiring('3',null,dueBtn));
+  dExpireBtn.addEventListener('click',()=>{
+    if(dExpireBtn.disabled) return;
+    openExpiring('day',key(selected.getFullYear(),selected.getMonth(),selected.getDate()),dExpireBtn);
+  });
+  expTabs.forEach(b=>b.addEventListener('click',()=>{expRange=b.dataset.range;renderExpiring()}));
+  expClose.addEventListener('click',()=>closeExpiring());
+  document.addEventListener('keydown',e=>{
+    if(e.key==='Escape'){
+      if(expPanel.classList.contains('open')) closeExpiring();
+      else if(guidePanel.classList.contains('open')) closeGuide();
+    }
+  });
 </script>
 </body>
 </html>

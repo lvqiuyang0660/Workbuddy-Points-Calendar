@@ -17,7 +17,7 @@ const http = require('http');
 const fs = require('fs');
 const path = require('path');
 const { WbipcClient, loadEndpoint } = require('./wbipc');
-const { dedupeAccounts, aggregateExpired } = require('./expired-core');
+const { dedupeAccounts, aggregateExpired, expiringPackages } = require('./expired-core');
 
 const PORT = Number(process.env.LEDGER_PORT) || 8799;
 const DIR = __dirname;
@@ -248,17 +248,26 @@ async function liveData() {
     const todaySpent = ur.spent != null ? ur.spent :
       (ledger.spends && ledger.spends[date] != null ? num(ledger.spends[date]) : null);
 
-    // 近 3 日到期（含今日），从账本逐笔回填 + 手工登记取
-    // 将过期只算有效期内账户仍有剩余的；已过期明细（含作废/已用掉）不计入
+    // 逐笔即将过期明细：未到期且仍有剩余的有效账户
+    const activePackages = expiringPackages(accounts, date);
+    const limit3 = new Date(date + 'T00:00:00');
+    limit3.setDate(limit3.getDate() + 3);
+    const limit3Str = todayStr(limit3);
+    // 近 3 日到期优先取实时明细，保证与抽屉口径一致；实时账户不可用时回退账本
     let due3 = 0;
-    const now = new Date();
-    for (let i = 0; i < 3; i++) {
-      const k = todayStr(new Date(now.getFullYear(), now.getMonth(), now.getDate() + i));
-      const active = num((ledger.expireSchedule || {})[k]);
-      const manual = num((ledger.expirations || {})[k]);
-      if (active > 0) due3 += active;
-      else if (manual > 0) due3 += manual;
+    if (accounts.length) {
+      due3 = activePackages.filter(p => p.end < limit3Str).reduce((s, p) => s + p.remain, 0);
+    } else {
+      const now = new Date();
+      for (let i = 0; i < 3; i++) {
+        const k = todayStr(new Date(now.getFullYear(), now.getMonth(), now.getDate() + i));
+        const active = num((ledger.expireSchedule || {})[k]);
+        const manual = num((ledger.expirations || {})[k]);
+        if (active > 0) due3 += active;
+        else if (manual > 0) due3 += manual;
+      }
     }
+    due3 = Math.round(due3 * 100) / 100;
 
     const groups = {};
     for (const g of (sb.data.CreditGroups || [])) {
@@ -280,7 +289,8 @@ async function liveData() {
         items: ur.items || [],
       },
       todayEarned,
-      due3: Math.round(due3*100)/100,
+      due3,
+      activePackages,
       totalExpired: exr ? exr.total : num(ledger.totalExpiredBase),
       expiredRecords: exr ? exr.records : null,
       accounts: accounts.length,
@@ -313,6 +323,29 @@ const server = http.createServer(async (req, res) => {
       const data = await liveData();
       res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' });
       res.end(JSON.stringify(data));
+    } catch (e) {
+      res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' });
+      res.end(JSON.stringify({ ok: false, error: e.message }));
+    }
+    return;
+  }
+
+  if (pathname === '/api/expiring') {
+    try {
+      const { endpoint, ticket } = loadEndpoint();
+      const c = new WbipcClient(endpoint, ticket);
+      await c.connect();
+      try {
+        const r = await c.fetch(RESOURCE_PATH, 'POST', {});
+        const b = JSON.parse(Buffer.from(r.body_b64, 'base64').toString('utf8'));
+        if (b.code !== 0 || !b.data) throw new Error('账户接口异常');
+        const accounts = (b.data.Response && b.data.Response.Data && b.data.Response.Data.Accounts) || [];
+        const date = todayStr();
+        const packages = expiringPackages(accounts, date);
+        const total = Math.round(packages.reduce((s, p) => s + p.remain, 0) * 100) / 100;
+        res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' });
+        res.end(JSON.stringify({ ok: true, date, packages, total }));
+      } finally { c.close(); }
     } catch (e) {
       res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' });
       res.end(JSON.stringify({ ok: false, error: e.message }));

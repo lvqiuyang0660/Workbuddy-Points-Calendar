@@ -103,7 +103,67 @@ function aggregateExpired(expiredRecords, activeAccounts, today = todayStr()) {
   };
 }
 
+/** 有效账户的精确已用 */
+function activeUsed(a) {
+  return num(a.CycleCapacityUsedPrecise != null ? a.CycleCapacityUsedPrecise :
+            (a.ActualCycleCapacityUsed != null ? a.ActualCycleCapacityUsed :
+            (a.CycleCapacityUsed != null ? a.CycleCapacityUsed : a.CapacityUsed)));
+}
+
+/** 有效账户的精确总额 */
+function activeSize(a) {
+  return num(a.CycleCapacitySize != null ? a.CycleCapacitySize : a.CapacitySize);
+}
+
+/** 来源文案：优先官方 grantReason，其次包名 */
+function grantSource(a) {
+  const attrs = a.AccountAttributes || [];
+  const hit = attrs.find(x => x && x.Key === 'grantReason' && x.Value);
+  return hit ? String(hit.Value) : (a.PackageName || '平台奖励积分');
+}
+
+/** 到期日：CycleEndTime 为权威，Status=3 且有 ExpiredTime 时以其为准 */
+function activeEndDay(a) {
+  if (a.Status === 3 && a.ExpiredTime) return dayOf(a.ExpiredTime);
+  return dayOf(a.CycleEndTime) || dayOf(a.ExpiredTime);
+}
+
+function round2(n) { return Math.round(n * 100) / 100; }
+
+/**
+ * 有效账户中「未到期且仍有剩余」的逐笔明细。
+ * 按到期日 + 到期时刻升序，供「即将过期」入口与日历将过期共用唯一口径。
+ * @param {Array} accounts 有效账户接口返回的账户列表
+ * @param {string} today 本地日期 YYYY-MM-DD
+ * @param {number|null} days 仅取未来 N 天（含今日），null 表示全部
+ */
+function expiringPackages(accounts, today = todayStr(), days = null) {
+  const limit = days ? new Date(today + 'T00:00:00') : null;
+  if (limit) limit.setDate(limit.getDate() + days);
+  const limitStr = limit ? todayStr(limit) : null;
+  const out = [];
+  for (const a of dedupeAccounts(accounts)) {
+    const end = activeEndDay(a);
+    const remain = activeRemain(a);
+    if (!end || end < today || (limitStr && end >= limitStr) || remain <= 0) continue;
+    const endRaw = (a.Status === 3 && a.ExpiredTime) ? a.ExpiredTime : (a.CycleEndTime || a.ExpiredTime || '');
+    out.push({
+      start: dayOf(a.CreateTime),
+      end,
+      time: String(endRaw).slice(11, 19),
+      remain: round2(remain),
+      used: round2(activeUsed(a)),
+      size: round2(activeSize(a)),
+      source: grantSource(a),
+      name: a.PackageName || '',
+    });
+  }
+  out.sort((x, y) => (x.end + ' ' + x.time).localeCompare(y.end + ' ' + y.time) || y.remain - x.remain);
+  return out;
+}
+
 module.exports = {
-  num, todayStr, dayOf, expiredRemain, activeRemain,
+  num, todayStr, dayOf, expiredRemain, activeRemain, activeUsed, activeSize,
   accountKey, dedupeAccounts, aggregateExpired,
+  expiringPackages, grantSource, activeEndDay, round2,
 };
