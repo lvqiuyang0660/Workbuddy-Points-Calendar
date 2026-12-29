@@ -15,9 +15,9 @@
 
 | 你的系统 | 下载文件 | 大小 | 说明 |
 | --- | --- | --- | --- |
-| Windows（已装 Node.js 或能联网） | `WorkBuddy-Points-Ledger-OneClick.zip` | 43 KB | 已装直接用；未装时首次自动下载 LTS 便携版 |
+| Windows（已装 Node.js 或能联网） | `WorkBuddy-Points-Ledger-OneClick.zip` | 44 KB | 已装直接用；未装时首次自动下载 LTS 便携版 |
 | Windows（没装 Node.js、网络受限） | `WorkBuddy-Points-Ledger-Offline.zip` | 37 MB | 内置 Node.js LTS，零下载、零联网 |
-| macOS（Apple 芯片 / Intel） | `WorkBuddy-Points-Ledger-Mac.zip` | 42 KB | 双击 `启动.command`，自动获取适配芯片的 Node.js LTS |
+| macOS（Apple 芯片 / Intel） | `WorkBuddy-Points-Ledger-Mac.zip` | 44 KB | 双击 `启动.command`，自动获取适配芯片的 Node.js LTS |
 
 三个包功能完全一样，只是启动方式和运行时来源不同。解压后双击对应的启动文件（`启动.bat` / `启动.command`），浏览器自动打开 `http://127.0.0.1:8799/`。
 
@@ -33,7 +33,7 @@
 
 ## 常见问题
 
-- **不知道该下哪个包**：Windows 已装 Node.js 或能联网 → 43 KB 轻量版；Windows 没装 Node.js 又不想等下载 → 37 MB 离线版；macOS → 42 KB Mac 版
+- **不知道该下哪个包**：Windows 已装 Node.js 或能联网 → 44 KB 轻量版；Windows 没装 Node.js 又不想等下载 → 37 MB 离线版；macOS → 44 KB Mac 版
 - **macOS 提示「无法打开，因为来自身份不明的开发者」**：右键点 `启动.command` →「打开」，或在「系统设置 → 隐私与安全性」点「仍要打开」
 - **提示「Node.js 自动获取失败」**：Windows 改用离线完整版；macOS 检查网络后重试；也可手动安装 Node.js LTS 后重新双击（脚本会自动检测到系统里已有的 Node.js）
 - **提示「未检测到 WorkBuddy 登录态」**：打开并登录 WorkBuddy 客户端，保持运行后重试
