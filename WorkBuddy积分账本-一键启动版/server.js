@@ -4,7 +4,7 @@
  * 提供：
  *   1) 静态页面（index.html / ledger-data.js ...）
  *   2) GET /api/live —— 实时取数，走 WorkBuddy 本地 IPC 让客户端代发，
- *      全程不接触 token。返回余额、今日到账/消耗、近3日到期、累计过期。
+ *      全程不接触 token。返回余额、今日到账/消耗、近3日到期、本月到期、累计过期。
  *
  * 口径：今日消耗 = 官方逐笔流水当日 credit 之和；
  *       累计过期 = 官方已过期明细与有效账户按 AccountId 去重合并（expired-core.js，明细 5 分钟缓存）；
@@ -269,6 +269,25 @@ async function liveData() {
     }
     due3 = Math.round(due3 * 100) / 100;
 
+    // 本月到期：今天至本月末（含），与 due3 共用同一批实时账户/账本口径
+    const dateObj = new Date(date + 'T00:00:00');
+    const monthEnd = new Date(dateObj.getFullYear(), dateObj.getMonth() + 1, 0);
+    const monthEndStr = todayStr(monthEnd);
+    let dueMonth = 0;
+    if (accounts.length) {
+      dueMonth = activePackages.filter(p => p.end >= date && p.end <= monthEndStr)
+        .reduce((s, p) => s + p.remain, 0);
+    } else {
+      for (let d = new Date(date + 'T00:00:00'); d <= monthEnd; d.setDate(d.getDate() + 1)) {
+        const k = todayStr(d);
+        const active = num((ledger.expireSchedule || {})[k]);
+        const manual = num((ledger.expirations || {})[k]);
+        if (active > 0) dueMonth += active;
+        else if (manual > 0) dueMonth += manual;
+      }
+    }
+    dueMonth = Math.round(dueMonth * 100) / 100;
+
     const groups = {};
     for (const g of (sb.data.CreditGroups || [])) {
       groups[g.Kind] = { name: g.Name, remain: num(g.CycleRemainCapacity), total: num(g.CycleTotalCapacity), used: num(g.CycleUsedCapacity) };
@@ -290,6 +309,7 @@ async function liveData() {
       },
       todayEarned,
       due3,
+      dueMonth,
       activePackages,
       totalExpired: exr ? exr.total : num(ledger.totalExpiredBase),
       expiredRecords: exr ? exr.records : null,

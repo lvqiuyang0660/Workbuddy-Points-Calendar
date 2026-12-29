@@ -768,6 +768,10 @@
         <span class="k"><i class="bullet b-due"></i>近 3 日即将过期</span>
         <span class="v v-due num"><span id="dueVal">106</span><i class="chev" aria-hidden="true">›</i></span>
       </button>
+      <button type="button" class="srow srow-link" id="monthDueBtn" aria-expanded="false" aria-controls="expPanel">
+        <span class="k"><i class="bullet b-due"></i>本月即将过期</span>
+        <span class="v v-due num"><span id="dueMonthVal">—</span><i class="chev" aria-hidden="true">›</i></span>
+      </button>
       <div class="srow">
         <span class="k"><i class="bullet b-expired"></i>累计过期积分</span>
         <span class="v v-expired num"><span id="expiredVal">2,340</span></span>
@@ -782,6 +786,7 @@
         <div class="exp-tabs" role="group" aria-label="到期范围">
           <button type="button" class="exp-tab" data-range="day" aria-pressed="false">当日</button>
           <button type="button" class="exp-tab" data-range="3" aria-pressed="true">近 3 日</button>
+          <button type="button" class="exp-tab" data-range="month" aria-pressed="false">本月</button>
           <button type="button" class="exp-tab" data-range="all" aria-pressed="false">全部</button>
         </div>
         <button class="guide-close exp-close" id="expClose" aria-label="收起明细">✕</button>
@@ -1074,6 +1079,23 @@
     }
     return has?Math.round(s*100)/100:null;
   }
+  // 本月即将过期：今天至本月最后一天（含），与「近 3 日即将过期」同口径
+  function sumDueMonth(){
+    const baseK=key(TODAY.getFullYear(),TODAY.getMonth(),TODAY.getDate());
+    const lastDay=new Date(TODAY.getFullYear(),TODAY.getMonth()+1,0);
+    const endK=key(lastDay.getFullYear(),lastDay.getMonth(),lastDay.getDate());
+    if(expPackages&&expPackages.length){
+      let s=0;
+      for(const p of expPackages) if(p.end&&p.end>=baseK&&p.end<=endK) s+=Number(p.remain)||0;
+      return Math.round(s*100)/100;
+    }
+    if(!LD) return null;
+    let s=0, has=false;
+    for(const [k,v] of Object.entries(activeExpMap)){
+      if(k>=baseK&&k<=endK&&v>0){s+=v;has=true}
+    }
+    return has?Math.round(s*100)/100:null;
+  }
   let todayK=key(TODAY.getFullYear(),TODAY.getMonth(),TODAY.getDate());
   const todayGain=gainMap[todayK], todaySnap=snapMap[todayK];
   document.getElementById('gainVal').textContent = todayGain!=null?(todayGain>0?'+':'')+fmt(todayGain):'—';
@@ -1082,6 +1104,8 @@
   document.getElementById('loseVal').textContent = todaySpent>0?'−'+fmt(todaySpent):'0';
   const due=sumDue3();
   document.getElementById('dueVal').textContent = due!=null?String(due):'—';
+  const dueMonth=sumDueMonth();
+  document.getElementById('dueMonthVal').textContent = dueMonth!=null?fmtNum(dueMonth):'—';
   // 本月净增需要逐笔收支，官方无逐笔消费时间，暂不显示，避免误导
   document.getElementById('monthNet').textContent = '';
   // 页脚标注数据来源
@@ -1223,6 +1247,8 @@
       for(const k of Object.keys(activeExpMap)) activeExpMap[k]=Math.round(activeExpMap[k]*100)/100;
       if(document.getElementById('expPanel').classList.contains('open')) renderExpiring();
     }
+    const dueMonth=d.dueMonth!=null?d.dueMonth:sumDueMonth();
+    document.getElementById('dueMonthVal').textContent=dueMonth!=null?fmtNum(dueMonth):'—';
     renderAccount(d.account);
     lastLiveDetail=d.usageDetail;
     usageDetailCache[d.date||todayK]=d.usageDetail;
@@ -1332,7 +1358,7 @@
   const expClose=document.getElementById('expClose'), expBody=document.getElementById('expBody');
   const expTitle=document.getElementById('expTitle'), expRangeLabel=document.getElementById('expRangeLabel');
   const expTabs=[...document.querySelectorAll('.exp-tab')];
-  const dueBtn=document.getElementById('dueBtn'), dExpireBtn=document.getElementById('dExpireBtn');
+  const dueBtn=document.getElementById('dueBtn'), monthDueBtn=document.getElementById('monthDueBtn'), dExpireBtn=document.getElementById('dExpireBtn');
   let expTrigger=null, expFetchSeq=0;
 
   const escExp=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -1350,8 +1376,12 @@
     const baseK=key(base.getFullYear(),base.getMonth(),base.getDate());
     const limit=new Date(base.getFullYear(),base.getMonth(),base.getDate()+3);
     const limitK=key(limit.getFullYear(),limit.getMonth(),limit.getDate());
+    const monthEnd=new Date(base.getFullYear(),base.getMonth()+1,0);
+    const monthEndK=key(monthEnd.getFullYear(),monthEnd.getMonth(),monthEnd.getDate());
     const focusDay=expRange==='day' ? (expDay||baseK) : null;
-    const list=(expPackages||[]).filter(p=>focusDay?p.end===focusDay:(expRange==='all'||p.end<limitK));
+    const list=(expPackages||[]).filter(p=>focusDay?p.end===focusDay:
+      expRange==='month' ? (p.end>=baseK&&p.end<=monthEndK) :
+      (expRange==='all'||p.end<limitK));
     const groups=new Map();
     for(const p of list){ if(!groups.has(p.end)) groups.set(p.end,[]); groups.get(p.end).push(p); }
     const md=k=>`${Number(k.slice(5,7))}.${Number(k.slice(8,10))}`;
@@ -1360,7 +1390,9 @@
       ? `${list.length} 笔`
       : expRange==='3'
         ? `${md(baseK)}–${md(limitK)}`
-        : `全部 · ${groups.size} 天`;
+        : expRange==='month'
+          ? `${md(baseK)}–${md(monthEndK)}`
+          : `全部 · ${groups.size} 天`;
     expTabs.forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.range===expRange)));
     if(!groups.size){ expBody.innerHTML='<div class="exp-empty">暂无即将到期积分</div>'; return; }
     const cards=[...groups.entries()].map(([day,items])=>{
@@ -1406,7 +1438,7 @@
     expDay=day||null;
     expPanel.classList.add('open');
     renderExpiring();
-    if(expTrigger!==dueBtn){
+    if(expTrigger!==dueBtn&&expTrigger!==monthDueBtn){
       const reduce=window.matchMedia('(prefers-reduced-motion: reduce)').matches;
       // 避开悬浮页眉，保证面板标题栏完整露出
       const mast=document.querySelector('.masthead');
@@ -1429,6 +1461,7 @@
         const limK=key(lim.getFullYear(),lim.getMonth(),lim.getDate());
         const d3=Math.round(expPackages.filter(p=>p.end<limK).reduce((s,p)=>s+(Number(p.remain)||0),0)*100)/100;
         document.getElementById('dueVal').textContent=fmtNum(d3);
+        document.getElementById('dueMonthVal').textContent=fmtNum(sumDueMonth());
         render();
         if(expPanel.classList.contains('open')) renderExpiring();
       }
@@ -1440,6 +1473,7 @@
     if(restoreFocus&&expTrigger) expTrigger.focus({preventScroll:true});
   }
   dueBtn.addEventListener('click',()=>openExpiring('3',null,dueBtn));
+  monthDueBtn.addEventListener('click',()=>openExpiring('month',null,monthDueBtn));
   dExpireBtn.addEventListener('click',()=>{
     if(dExpireBtn.disabled) return;
     openExpiring('day',key(selected.getFullYear(),selected.getMonth(),selected.getDate()),dExpireBtn);
