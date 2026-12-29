@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="zh-CN">
+<html lang="zh-CN" data-style="apple">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -735,8 +735,8 @@
         <span class="user-name" id="userName"></span>
       </div>
       <div class="style-switch" role="group" aria-label="页面风格">
-        <button type="button" class="style-opt" data-style="paper" aria-pressed="true">纸本</button>
-        <button type="button" class="style-opt" data-style="apple" aria-pressed="false">Apple</button>
+        <button type="button" class="style-opt" data-style="paper" aria-pressed="false">纸本</button>
+        <button type="button" class="style-opt" data-style="apple" aria-pressed="true">Apple</button>
       </div>
       <button class="guide-btn" id="guideBtn" aria-haspopup="dialog" aria-controls="guidePanel" aria-expanded="false"><span class="q" aria-hidden="true">?</span>如何获取积分</button>
       <button class="theme-btn" id="themeBtn" aria-label="切换深色模式">
@@ -1056,7 +1056,7 @@
     try{localStorage.setItem('ledger-theme',dark?'light':'dark')}catch(e){}
   };
 
-  // 页面风格切换：纸本（默认）/ Apple 官网，持久化到 localStorage
+  // 页面风格切换：Apple 官网（默认）/ 纸本，持久化到 localStorage
   const styleBtns=[...document.querySelectorAll('.style-opt')];
   function applyStyle(name){
     if(name==='apple') root.dataset.style='apple'; else delete root.dataset.style;
@@ -1065,7 +1065,7 @@
     try{localStorage.setItem('ledger-style',active)}catch(e){}
   }
   styleBtns.forEach(b=>b.addEventListener('click',()=>applyStyle(b.dataset.style)));
-  try{ if(localStorage.getItem('ledger-style')==='apple') applyStyle('apple') }catch(e){}
+  try{ if(localStorage.getItem('ledger-style')==='paper') applyStyle('paper') }catch(e){}
 
   // 汇总数值：全部来自真实账本，缺失显示 —
   function sumDue3(){
