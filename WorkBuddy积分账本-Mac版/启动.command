@@ -55,20 +55,42 @@ if [ ! -f "ledger.json" ]; then
   echo
 fi
 
-# 4. 检查 8799 端口是否被占用（避免重复启动）
+# 4. 检查 8799 端口是否被占用（避免重复启动；若残留服务异常则自动清理）
+# 仅检查端口不够：旧进程可能仍监听但页面返回 404 not found，需同时验证首页内容
+check_page() {
+  curl -fsS -m 2 "http://127.0.0.1:8799/" 2>/dev/null | grep -qi "<!doctype html"
+}
+
 if lsof -nP -iTCP:8799 -sTCP:LISTEN >/dev/null 2>&1; then
-  echo "  服务已在运行，直接打开页面。"
-  open "http://127.0.0.1:8799/"
-  exit 0
+  if check_page; then
+    echo "  服务已在运行，直接打开页面。"
+    open "http://127.0.0.1:8799/"
+    exit 0
+  fi
+  echo "  检测到 8799 端口有异常残留服务（页面不可用），正在清理..."
+  OLD_PIDS=$(lsof -t -nP -iTCP:8799 -sTCP:LISTEN 2>/dev/null)
+  if [ -n "$OLD_PIDS" ]; then kill $OLD_PIDS 2>/dev/null; fi
+  for i in $(seq 1 10); do
+    lsof -nP -iTCP:8799 -sTCP:LISTEN >/dev/null 2>&1 || break
+    sleep 0.5
+  done
+  if lsof -nP -iTCP:8799 -sTCP:LISTEN >/dev/null 2>&1; then
+    echo
+    echo "  [清理失败] 请在终端手动执行："
+    echo "  lsof -t -nP -iTCP:8799 -sTCP:LISTEN | xargs kill -9"
+    echo
+    read -r -p "  按回车键关闭..." _
+    exit 1
+  fi
 fi
 
-# 5. 后台启动服务，等端口真正就绪后再打开浏览器
+# 5. 后台启动服务，等页面真正可访问后再打开浏览器
 echo "  正在启动实时服务..."
 rm -f ".server.log"
 nohup "$NODE_EXE" server.js > ".server.log" 2>&1 &
 READY=0
 for i in $(seq 1 30); do
-  if lsof -nP -iTCP:8799 -sTCP:LISTEN >/dev/null 2>&1; then
+  if check_page; then
     READY=1
     break
   fi
@@ -78,7 +100,7 @@ done
 
 if [ "$READY" -ne 1 ]; then
   echo
-  echo "  [服务启动超时] 30 秒内 8799 端口未就绪。"
+  echo "  [服务启动超时] 30 秒内页面未就绪。"
   echo "  --- 服务日志 ---"
   cat ".server.log" 2>/dev/null
   echo "  请截图本窗口反馈，勿直接关闭。"
